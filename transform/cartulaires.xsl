@@ -1289,6 +1289,12 @@
     </xsl:choose>
   </xsl:function>
 
+  <!-- 2026-11-25 : renvois de Sonzogni vers l'Inventaire (témoin Thomas : ISD-vol1.xml#ISD-vol1_notice42) et vers les
+       actes édités du Cartulaire blanc (copie LL 1157-1158 : beaurain.xml#beaurain-acte1) : ressource = nom du fichier -->
+  <xsl:template match="tei:ref[matches(@target, '^(ISD-vol\d|beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully)\.xml#')]" priority="32">
+    <a href="{$document-base}{substring-before(@target, '.xml')}?refId={substring-after(@target, '#')}"><xsl:apply-templates/></a>
+  </xsl:template>
+
   <xsl:template match="tei:ref[@target]">
    <xsl:choose>
      <!-- 2026-09-21 : URL ABSOLUE. Sans cette branche, un <ref target="http(s)://..."> tombait
@@ -1465,7 +1471,7 @@
     <xsl:variable name="firstPbId" select="generate-id(ancestor::tei:text[1]//tei:pb[1])"/>
     <xsl:variable name="graphicUrl" select="ancestor::tei:text[1]/tei:body//tei:graphic[@url][1]/@url"/>
     <xsl:variable name="graphicSource" select="ancestor::tei:text[1]/tei:body//tei:graphic[@source][1]/@source"/>
-    <xsl:variable name="witnessFacs" select="ancestor::tei:text[1]/tei:front//tei:witness[@facs][1]/@facs"/>
+    <xsl:variable name="witnessFacs" select="ancestor::tei:text[1]/tei:front//tei:witness[starts-with(normalize-space(@facs), 'http')][1]/@facs"/>
     <xsl:variable name="witnessSource" select="ancestor::tei:text[1]/tei:front//tei:witness[@source][1]/@source"/>
     <xsl:variable name="witnessManifest">
       <xsl:call-template name="cartulaires-manifest-url">
@@ -1525,7 +1531,9 @@
   </xsl:template>
 
   <!-- Image du manuscrit témoin : même contrat HTML que les <pb facs>. -->
-  <xsl:template match="tei:witness[@facs]" priority="10">
+  <!-- 24/11 : seuls les @facs en ligne (http…) donnent un lien ; un nom de fichier seul (images de LL 76-78 de
+       Notre-Dame de Paris, en attente du dépôt Nakala) est traité comme un témoin sans image. -->
+  <xsl:template match="tei:witness[starts-with(normalize-space(@facs), 'http')]" priority="10">
     <xsl:variable name="firstFacs" select="substring-before(concat(normalize-space(@facs), ' '), ' ')"/>
     <xsl:variable name="manifestUrl">
       <xsl:call-template name="cartulaires-manifest-url"/>
@@ -1647,14 +1655,30 @@
       <xsl:apply-templates select="node()"/>
       <!-- mention « D'apres <temoin edite> », comme chez hteiml -->
       <!-- 2026-10-19 : un seul « D'après » : le premier témoin suivi (B, puis l'édition a, SMPA-AB-03) -->
+      <!-- 2026-11-25 (Maxime) : catalogue Sonzogni, texte établi d'après plusieurs témoins (« Texte d'après d et e ») :
+           tous les témoins suivis sont nommés. Les autres cartulaires gardent le seul premier témoin (règle du 19/10). -->
+      <xsl:variable name="suivis" select=".//tei:witness[@ana='edited']"/>
       <xsl:if test="not($censier)">
-        <xsl:apply-templates select="(.//tei:witness[@ana='edited'])[1]" mode="according"/>
+        <xsl:choose>
+          <xsl:when test="starts-with(../@xml:id, 'sonzogni_') and count($suivis) gt 1">
+            <div class="according">
+              <xsl:text>D'après </xsl:text>
+              <xsl:value-of select="string-join($suivis[position() lt last()]/@n, ', ')"/>
+              <xsl:text> et </xsl:text>
+              <xsl:value-of select="$suivis[last()]/@n"/>
+              <xsl:text>.</xsl:text>
+            </div>
+          </xsl:when>
+          <xsl:otherwise>
+            <xsl:apply-templates select="(.//tei:witness[@ana='edited'])[1]" mode="according"/>
+          </xsl:otherwise>
+        </xsl:choose>
       </xsl:if>
     </xsl:element>
   </xsl:template>
 
   <!-- Temoins sans image : meme sortie que hteiml, sigle suivi d'un point. -->
-  <xsl:template match="tei:listWit/tei:witness[not(@facs)]" priority="11">
+  <xsl:template match="tei:listWit/tei:witness[not(starts-with(normalize-space(@facs), 'http'))]" priority="11">
     <li>
       <xsl:call-template name="atts"/>
       <xsl:if test="@n">
