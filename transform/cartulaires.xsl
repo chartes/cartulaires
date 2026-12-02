@@ -364,48 +364,7 @@
        préfixe… non : comme le dev (« ça marche super »), toutes les notes de l'acte sont
        numérotées à la suite, lettres comprises (270 : 1 à 8). Copie de note-n (tei2html.xsl) avec ce seul cas
        en plus : un modèle nommé ne peut pas appeler celui qu'il remplace. -->
-  <xsl:template name="note-n">
-    <xsl:variable name="resp" select="@resp"/>
-    <xsl:variable name="hasformat" select="@rend != '' and boolean(translate(substring-before(concat(@rend, ' '), ' '), '1AaIi', '') = '')"/>
-    <xsl:choose>
-      <!-- 2026-10-28 (Maxime, SMPA-AB-03_1 : « séparer apparat critique et notes ») : « 270_a » → « a »
-           (apparat), « 270_4 » → « 4 » ; le pied de page (« PIED DE PAGE », plus bas) renumérote les
-           chiffres de 1 à n. Remplace la numérotation à la suite, lettres comprises, du 2026-10-06. -->
-      <xsl:when test="matches(normalize-space(@n), '^[^_\s]+_[^_\s]+$')">
-        <xsl:value-of select="replace(normalize-space(@n), '^[^_]+_', '')"/>
-      </xsl:when>
-      <!-- 2026-10-27 : Micy (SMMI-AB), variantes <note type="n1"> : lettres a, b, c… (appel et apparat) -->
-      <xsl:when test="self::tei:note[@type = 'n1'][not(@n)]">
-        <xsl:number count="tei:note[@type = 'n1'][not(@n)]" format="a" level="any" from="tei:group/tei:text | *[local-name() = 'wrapper']"/>
-      </xsl:when>
-      <xsl:when test="@n">
-        <xsl:value-of select="@n"/>
-      </xsl:when>
-      <xsl:when test="self::tei:ref[@type='note']">
-        <xsl:for-each select="key('id', substring-after(@target, '#'))[1]">
-          <xsl:call-template name="n"/>
-        </xsl:for-each>
-      </xsl:when>
-      <xsl:when test="self::tei:app">
-        <xsl:number count="tei:app" format="a" level="any" from="*[local-name() = 'wrapper']"/>
-      </xsl:when>
-      <xsl:when test="$hasformat">
-        <xsl:number count="tei:note[@rend=$hasformat]" format="{@rend}" level="any" from="/"/>
-      </xsl:when>
-      <xsl:when test="@type='app'">
-        <xsl:number count="tei:note[@type='app']" format="a" level="any" from="/"/>
-      </xsl:when>
-      <xsl:when test="@resp='editor'">
-        <xsl:number count="tei:note[@resp=$resp]" format="I" level="any" from="/"/>
-      </xsl:when>
-      <xsl:when test="@resp">
-        <xsl:number count="tei:note[@resp=$resp]" level="any" from="/"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:number count="tei:note[not(@resp) and not(@rend) and not(parent::tei:div) and not(parent::tei:notesStmt)][not(@type = 'n1' or (string-length(normalize-space(@n)) = 1 and contains('abcdefghijklmnopqrstuvwxyz', normalize-space(@n))) or (not(@n) and not(@type) and (parent::tei:front or parent::tei:div[ancestor::tei:front]) ))]" level="any" from="/"/>
-      </xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
+  <!-- 2026-12-03 : modèle retiré (redéfinition de note-n identique à hteiml en effet : HTML identique sur 11 unités de 6 cartulaires, contre-épreuve faite). -->
   <!-- 2026-10-27 : note sans numéro placée dans le front, hors du texte (« L'édition a été établie d'après B. »,
        après la liste des témoins) : rendue à sa place, en paragraphe, et non en note de bas de page numérotée. -->
   <xsl:template match="tei:note[(not(@n) and not(@type) and (parent::tei:front or parent::tei:div[ancestor::tei:front]) )]" priority="45">
@@ -1704,6 +1663,23 @@
            bloc C2-TEMOINS exploite autrement. `hteiml`, que 27 corpus importent, n'est pas
            touché. -->
       <xsl:choose>
+        <!-- 2026-12-02 (Olivier) : renvoi à une page d'un PDF (thèse de Saint-Antoine sur Thenca, 389 témoins) : le lien
+             couvrait toute la référence et l'italique du titre le sortait du bleu. Seul « p. N » final est lié. -->
+        <xsl:when test="matches(@source, '\.pdf#page=') and text()[last()][empty(following-sibling::*)]
+                        and matches(string(text()[last()]), 'p\.[\s&#xA0;]*[0-9]')">
+          <xsl:variable name="src" select="normalize-space(@source)"/>
+          <xsl:apply-templates select="node() except text()[last()]"/>
+          <xsl:analyze-string select="string(text()[last()])" regex="^(.*)(p\.[\s&#xA0;]*[0-9]+(-[0-9]+)?)(.*)$" flags="s">
+            <xsl:matching-substring>
+              <xsl:value-of select="regex-group(1)"/>
+              <a class="witness-source-link" target="_blank" rel="noopener" title="Voir la page dans le PDF" href="{$src}">
+                <xsl:value-of select="regex-group(2)"/>
+              </a>
+              <xsl:value-of select="regex-group(4)"/>
+            </xsl:matching-substring>
+            <xsl:non-matching-substring><xsl:value-of select="."/></xsl:non-matching-substring>
+          </xsl:analyze-string>
+        </xsl:when>
         <xsl:when test="@source and not(contains(@source, '/manifests/'))">
           <a class="witness-source-link" target="_blank" rel="noopener"
              title="Voir le document numérisé">
