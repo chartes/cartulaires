@@ -147,7 +147,7 @@
             </citeStructure>
           </citeStructure>
         </citeStructure>
-        <citeStructure match="/TEI[1]/text[1]/back[1]/div" use="@xml:id" unit="partie">
+        <citeStructure match="/TEI[1]/text[1]/back[1]/div" use="@xml:id" unit="index-complet">
           <citeData property="dct:title" use="head[1]"/>
           <citeData property="schema:name" use="head[1]"/>
         <citeStructure unit="lettre" match="list[@type='index'][@xml:id]" use="@xml:id"><citeData property="dct:title" use="head"/><citeData property="schema:name" use="head"/></citeStructure></citeStructure>
