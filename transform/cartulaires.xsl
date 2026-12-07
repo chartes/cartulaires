@@ -1076,8 +1076,14 @@
     <xsl:variable name="e2" select="replace($e1, '\([\s&#160;]*\?[\s&#160;]*\)', '(?)')"/>
     <xsl:variable name="e3" select="replace(replace(replace(replace($e2, '([^\s&#160;])\s+,', '$1,'), '^\s+,', ','), '^[\s&#160;]+\.([^.]|$)', '.$1'), '([^\s&#160;.])\s+\.([^.]|$)', '$1.$2')"/>
     <xsl:variable name="e4" select="replace(replace($e3, '^\s*([;:?!])', '&#160;$1'), '([^\s&#160;(])\s*([;:?!])', '$1&#160;$2')"/>
-    <xsl:analyze-string select="$e4" regex=";[\s&#160;]*—">
-      <xsl:matching-substring><xsl:text>;</xsl:text><br class="cartu-sous"/><xsl:text>—</xsl:text></xsl:matching-substring>
+    <!-- 2026-12-07 (Maxime) : CGPA-RE et SGPA-AB écrivent les sous-entrées en ligne (« , 105 — dux Aquitanorum, 21 — filius ejus »,
+         « . — Comitatus Aurelianensis ») : toute « — » y ouvre une ligne. -->
+    <!-- 2026-12-07 (Maxime) : CGPA-RE, sous-entrée faite de seuls numéros (« Aubricus ; — 114, 115 ») : sur la même ligne, « , ».
+         Les renvois « — Vide », « — Cf. », « — Lege » restent aussi sur la ligne. -->
+    <xsl:variable name="chiffres" select="$resource = 'CGPA-RE' and matches(string((following::text()[normalize-space()])[1]), '^\s*\d')"/>
+    <xsl:variable name="e5" select="if ($chiffres) then replace($e4, '[\s&#160;]*[;,]?[\s&#160;]*—[\s&#160;]*$', ', ') else $e4"/>
+    <xsl:analyze-string select="$e5" regex="{if ($resource = ('CGPA-RE', 'SGPA-AB')) then '([;.,]?)[\s&#160;]*—([\s&#160;]*(Vide|vide|Cf\.|Lege)([\s&#160;]|$))?' else '(;)[\s&#160;]*—'}">
+      <xsl:matching-substring><xsl:value-of select="regex-group(1)"/><xsl:choose><xsl:when test="regex-group(2) != ''"><xsl:text> —</xsl:text><xsl:value-of select="regex-group(2)"/></xsl:when><xsl:otherwise><br class="cartu-sous"/><xsl:text>—</xsl:text></xsl:otherwise></xsl:choose></xsl:matching-substring>
       <xsl:non-matching-substring><xsl:value-of select="."/></xsl:non-matching-substring>
     </xsl:analyze-string>
   </xsl:template>
