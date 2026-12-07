@@ -43,6 +43,8 @@
        cartulaires, à côté du Cartulaire blanc. -->
   <xsl:variable name="sd-vers-isd" select="'../../cartulaires/document/'"/>
 
+  <xsl:template match="tei:div[@type = 'ecarte'][@rend = 'hors-sommaire']" priority="30"/>
+
   <xsl:output indent="no"/>
 
   <xsl:key name="sd-note-by-id" match="tei:note[@xml:id]" use="@xml:id"/>
@@ -1011,7 +1013,7 @@
   <xsl:template match="tei:ref[contains(@target, 'enc.sorbonne.fr')][ends-with(lower-case(@target), '.zip')]"
                 priority="16">
     <a class="sd-telechargement"
-       href="{$sd-fichiers}/images/saint-denis/telechargements/{tokenize(@target, '/')[last()]}"
+       href="../../images/saint-denis/telechargements/{tokenize(@target, '/')[last()]}"
        target="_blank" rel="noopener">
       <xsl:apply-templates/>
     </a>
@@ -1211,6 +1213,11 @@
       </xsl:when>
       <xsl:when test="exists($ig-page)">
         <a class="sd-internal sd-site-page" href="{$sd-vers-chapitres}{$ig-res}?refId={$ig-page}{if ($id != $ig-page) then concat('#', $id) else ''}">
+          <xsl:apply-templates/>
+        </a>
+      </xsl:when>
+      <xsl:when test="$rub = 'sd-actes-haut-moyen-age'">
+        <a class="sd-internal sd-site-page" href="{$sd-vers-sd}actes-haut-moyen-age?refId={$rub}">
           <xsl:apply-templates/>
         </a>
       </xsl:when>

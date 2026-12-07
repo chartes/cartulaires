@@ -1,0 +1,78 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="actes-haut-moyen-age">
+  <teiHeader>
+    <fileDesc>
+      <titleStmt>
+        <title>Actes du haut Moyen Âge</title>
+        <title type="short">Actes du haut Moyen Âge</title><author ref="https://www.idref.fr/026911337">Olivier Guyotjeannin</author></titleStmt>
+      <publicationStmt>
+        <publisher ref="https://www.chartes.psl.eu/">École nationale des chartes</publisher>
+        <date when="2026">2026</date>
+        <idno>http://saint-denis.enc.sorbonne.fr/</idno><availability>
+          <p>Reconstruction de migration à partir du site ÉLEC historique ; conserver les droits et licences des sources.</p>
+        <licence target="https://creativecommons.org/licenses/by-nc-nd/2.0/fr/">Creative Commons : Paternité - Pas d’Utilisation Commerciale - Pas de Modification ; 2.0 France</licence></availability>
+      </publicationStmt>
+      <notesStmt><note type="citation">Olivier Guyotjeannin, « Actes du haut Moyen Âge », Chartes de l’abbaye de Saint-Denis, École nationale des chartes – PSL.</note></notesStmt><sourceDesc>
+        <p>Source : http://saint-denis.enc.sorbonne.fr/ ; crawl structurel du 10 septembre 2026.</p>
+      </sourceDesc>
+    </fileDesc>
+    <encodingDesc>
+      <projectDesc>
+        <p>Reconstruction des pages éditoriales statiques du site historique et de leur hiérarchie, séparée des six ressources TEI du Cartulaire blanc.</p>
+      </projectDesc>
+      <refsDecl>
+        <!-- 2026-09-24 : plan editorial du responsable scientifique (une page d'introduction
+             generale + quatre parties), en remplacement des trois rubriques de l'ancien site.
+             Une seule citeStructure par niveau : DoTS construit le registre des fragments
+             citeStructure par citeStructure, et des structures soeurs desordonneraient le
+             sommaire. 'partie' = niveau 1 (l'introduction generale y figure comme page) ;
+             'section' = niveau ou pages et sous-parties se melent.
+             Le div[@type='ecarte'] en fin de body n'est capte par aucun niveau : son contenu
+             reste dans le fichier mais hors sommaire. -->
+        <citeStructure unit="partie" match="/TEI/text/body/div[@type=('page','part')]" use="@xml:id">
+          <citeData property="dct:title" use="head[1]"/>
+          <citeStructure unit="section" match="div[@type=('page','subpart','index')][not(@xml:id = 'sd-le-projet--credits')]" use="@xml:id">
+            <citeData property="dct:title" use="head[1]"/>
+            <citeStructure unit="section" match="div[@type=('page','subpart')] | list[@type='index'][head]" use="@xml:id">
+              <citeData property="dct:title" use="head[1]"/>
+              <citeStructure unit="page" match="div[@type='page']" use="@xml:id">
+                <citeData property="dct:title" use="head[1]"/>
+              </citeStructure>
+            </citeStructure>
+          </citeStructure>
+        </citeStructure>
+      </refsDecl>
+    </encodingDesc>
+    <profileDesc>
+      <langUsage>
+        <language ident="fr">français</language>
+      </langUsage>
+    </profileDesc>
+    <revisionDesc>
+      <change when="2026-11-24">Les pages du site quittent le projet saint-denis pour la collection « Chartes médiévales de l’abbaye de Saint-Denis » des cartulaires, avec le Cartulaire blanc et l’Inventaire général. Retirées d’ici : la partie « L’Inventaire général » (introduction, présentation, édition électronique, index des auteurs, images) et les pages « Pour l’Inventaire » du projet, passées dans les ressources inventaire-introduction, inventaire-images et inventaire-index ; « Aspects scientifiques », vide, retiré.</change>
+      <change when="2026-09-25">Les cinq renvois de visionneuse de serie portent desormais en @n le nombre de pages conservees localement : 968 et 629 pour les deux tomes du Cartulaire blanc, 938, 1029 et 804 pour les trois tomes de l’Inventaire, soit 4 368 pages. Ces nombres sont un ETAT ARRETE du fonds, releve le 2026-09-24 sur le dossier d’images servi, et non un calcul : le TEI ne liste pas les folios un a un et rien ici ne permet de les recalculer. Ils remplacent un decompte que la feuille tirait du fichier compagnon saint-denis-images-locales.xml, supprime le meme jour. Le fonds etant clos, ils n’ont pas vocation a changer ; s’il s’ouvrait de nouveau, ils seraient a reprendre a la main.</change>
+      <change when="2026-09-24">Refonte du sommaire selon le plan editorial du responsable scientifique : une page d'introduction generale puis quatre parties (actes du haut Moyen Age, Cartulaire blanc, Inventaire general, le projet). Les trois rubriques de navigation de l'ancien site disparaissent ; la rubrique Les images aussi, ses deux pages de feuilletage rejoignant les parties 2 et 3. Pages ecartees du sommaire regroupees dans div[@xml:id='sd-ecarte'], hors citeStructure. refsDecl adapte.</change><change when="2026-09-10">Enrichissement du teiHeader selon le modèle DoTS : title[@type=short], publisher/@ref, date/@when, idno, licence/@target, notesStmt/note[@type=citation].</change><change when="2026-09-10">Création à partir du dump structurel du site historique Saint-Denis.</change>
+    </revisionDesc>
+  </teiHeader>
+  <text>
+    <body>
+      <div type="part" xml:id="sd-actes-haut-moyen-age">
+          <head>Actes du haut Moyen Âge</head>
+        <anchor xml:id="sd-les-textes--actes-du-haut-moyen-age--introduction"/><!-- 2026-10-28 : unique page de la partie, fusionnée avec elle -->
+            <div type="legacy-block" rend="static-content">
+<p>En 2003, Daniel Sonzogni confiait un mémoire original, « Le chartrier de l’abbaye de Saint-Denis en France au haut Moyen Âge : essai de reconstitution », à la revue <hi rend="italic">Pecia, ressources en archivistique</hi>, volume 3, [Saint-Denis], 2003, p. 9-210. Après une brève introduction, il y donnait un état détaillé des sources et de la bibliographie disponibles sur l’histoire de l’abbaye jusqu’en l’an mil, puis le catalogue des 267 actes retrouvés du chartrier de l’établissement, qu’ils fussent publiés ou inédits, connus par une tradition foisonnante ou par d’allusives mentions. Cette mise au point a été reprise à l’identique par les Éditions Brepols, dans la collection « Pecia : le livre et l’écrit », dédiée à la codicologie et à l’histoire du livre.</p>
+<p>Ce premier catalogue, qui a apporté une aide décisive, pour les premiers siècles, à l’édition numérique de l’Inventaire général des archives dionysiennes de 1680-1720, était, tout ce temps durant, poursuivi par l’auteur, jusqu’à former un ouvrage totalement nouveau, à l’information décuplée : pourvu d’une introduction étoffée sur les particularité de la fabrication, de la tradition et de l’archivage des actes du fonds de Saint-Denis, il ajoute aux sèches notices du catalogue primitif quelques nouvelles mentions, et surtout le fruit d’un examen attentif des originaux et copies anciennes, notes dorsales comprises, des discussions chronologiques et critiques, des identifications toponymiques serrées, et <hi rend="italic">last but not least</hi>, des extraits copieux de la plupart des actes, qui permettent au chercheur d’approfondir commodément sa lecture. Ces extraits sont pris aux meilleures éditions, et aussi souvent que possible à la base « Chartes originales antérieures à 1121 conservées en France » (&lt;<ref target="http://www.cn-telma.fr/originaux/index/">http://www.cn-telma.fr/originaux/index/</ref>&gt;).</p>
+<p>Ce nouvel ouvrage, intitulé <hi rend="italic">Les actes du fonds d’archives de Saint-Denis, VI<hi rend="sup">e</hi>-X<hi rend="sup">e</hi> siècle : étude critique et catalogue raisonné</hi>, a été généreusement confié par l’auteur à l’École nationale des chartes, pour insertion dans l’application « Chartes de l’abbaye de Saint-Denis ». Il est pour l’heure <hi rend="bold">disponible sous la forme de simples fichiers PDF zippés</hi> :</p>
+<list type="unordered"><item>I. <ref target="http://saint-denis.enc.sorbonne.fr/les-textes/actes-du-haut-moyen-age/Sonzogni_introduction.zip">Introduction, sources manuscrites, sources imprimées, bibliographie</ref> (texte mis à jour le 11 juillet 2016).</item><item> II. <ref target="http://saint-denis.enc.sorbonne.fr/les-textes/actes-du-haut-moyen-age/Sonzogni_catalogue_I.zip">Catalogue des actes, I, Actes n° 1-130 (VI<hi rend="sup">e</hi> siècle-780)</ref>.</item><item>III. <ref target="http://saint-denis.enc.sorbonne.fr/les-textes/actes-du-haut-moyen-age/Sonzogni_catalogue_II.zip">Catalogue des actes, II, Actes n° 131-184 (781-840)</ref> (texte mis à jour en juillet 2016 et janvier 2017).</item><item> IV. <ref target="http://saint-denis.enc.sorbonne.fr/les-textes/actes-du-haut-moyen-age/Sonzogni_catalogue_III.zip">Catalogue des actes, III, Actes n° 185-267 (841-fin du X<hi rend="sup">e</hi> siècle)</ref>.</item></list>
+
+
+</div>
+            <div type="legacy-block" rend="static-content">
+              <p rend="date">[Auteur de cette page : Olivier Guyotjeannin ; date de la dernière mise à jour : 20 janvier 2017]</p>
+            </div>
+          
+      </div>
+
+</body>
+  </text>
+</TEI>

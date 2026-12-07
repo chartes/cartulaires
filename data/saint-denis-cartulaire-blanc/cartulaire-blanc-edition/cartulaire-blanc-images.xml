@@ -1,12 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <TEI xmlns="http://www.tei-c.org/ns/1.0" xml:id="cartulaire-blanc-images" xml:lang="fre">
   <teiHeader>
     <fileDesc>
       <titleStmt>
                 <title>Images du Cartulaire blanc</title>
                 <title type="short">Cartulaire blanc : images</title><funder ref="https://www.wikidata.org/wiki/Q273570 https://data.bnf.fr/fr/ark:/12148/cb118634749 https://www.idref.fr/026375052">École nationale des chartes</funder>
-                <principal ref="https://www.wikidata.org/wiki/Q3351082 https://data.bnf.fr/fr/ark:/12148/cb11906612z https://www.idref.fr/026911337" xml:id="OGJ"><forename>Olivier</forename> <surname>Guyotjeannin</surname></principal>
-                <respStmt><resp>2014-2019, modélisation, relecture du fichier TEI, corrections et compléments, publication</resp><name xml:id="FC" ref="https://www.wikidata.org/wiki/Q42346625 https://catalogue.bnf.fr/ark:/12148/cb169702205 https://www.idref.fr/149350279">Florence Clavaud</name></respStmt><respStmt><resp>Numérisation des manuscrits (Arch. nat., LL 1157-1158)</resp><name type="org" ref="https://www.wikidata.org/wiki/Q182542 https://data.bnf.fr/fr/ark:/12148/cb11862272t https://www.idref.fr/026359421">Archives nationales</name></respStmt></titleStmt>
+                <respStmt><resp>Numérisation des manuscrits (Arch. nat., LL 1157-1158)</resp><name type="org" ref="https://www.wikidata.org/wiki/Q182542 https://data.bnf.fr/fr/ark:/12148/cb11862272t https://www.idref.fr/026359421">Archives nationales</name></respStmt></titleStmt>
       <publicationStmt>
         <publisher ref="https://www.chartes.psl.eu/">École nationale des chartes</publisher>
         <date when="2026">2026</date>
@@ -23,7 +22,7 @@
         <p>Pages éditoriales du site historique consacrées au Cartulaire blanc (introduction, présentation, tables, recherche, auteurs d’actes, images, aspects scientifiques), détachées le 19 octobre 2026 des pages du site de Saint-Denis pour rejoindre les sept chapitres édités, sous-collection des cartulaires.</p>
       </projectDesc>
       <refsDecl>
-        <citeStructure unit="part" match="/TEI/text/body/div" use="@xml:id">
+        <citeStructure unit="partie" match="/TEI/text/body/div" use="@xml:id">
           <citeData property="dct:title" use="head[1]"/>
           <citeStructure unit="partie" match="div[@type='page']" use="@xml:id">
             <citeData property="dct:title" use="head[1]"/>
@@ -49,7 +48,7 @@
             <head>Les images</head>
             <div type="legacy-block" rend="static-content">
 <p>En suivant ces liens vous accèderez directement aux séries d’images numériques produites à partir de chacun des tomes du Cartulaire blanc.</p>
-</div>
+<list type="unordered"><item><ref target="#sd-les-images--images-cb--tome1">Feuilleter le tome 1 (Archives nationales, LL 1157)</ref></item><item><ref target="#sd-les-images--images-cb--tome2">Feuilleter le tome 2 (Archives nationales, LL 1158)</ref></item></list></div>
         <div type="page" xml:id="sd-les-images--images-cb--tome1">
         <head>Tome 1 (Archives nationales LL 1157)</head>
         <pb facs="https://api.nakala.fr/iiif/10.34847/nkl.baff6mk9/0412b1fcf3c72eaea1995cd856dbf59285162689/full/max/0/default.jpg" corresp="https://cartulaires-2fe77c.gitpages.huma-num.fr/manifests/saint-denis-LL1157.json"/>
