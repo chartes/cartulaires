@@ -106,6 +106,28 @@
       <!-- 2026-11-13 : @facs peut lister un manifeste par volume (Notre-Dame de Chartres) -->
       <dots:objectProperty name="contentUrl" xpath="tokenize(normalize-space(.), ' ')"/>
     </schema:associatedMedia>
+    <!-- Témoins manuscrits Biblissima (NDCH-EG, NDPA-EG, SCCO-AB), affichés sous Notice. -->
+    <schema:exampleOfWork scope="document" source="./document.tsv" type="object">
+      <dots:objectProperty name="@id" value="biblissima_ms_1"/>
+      <dots:objectProperty name="name" value="biblissima_ms_1_nom"/>
+    </schema:exampleOfWork>
+    <schema:exampleOfWork scope="document" source="./document.tsv" type="object">
+      <dots:objectProperty name="@id" value="biblissima_ms_2"/>
+      <dots:objectProperty name="name" value="biblissima_ms_2_nom"/>
+    </schema:exampleOfWork>
+    <schema:exampleOfWork scope="document" source="./document.tsv" type="object">
+      <dots:objectProperty name="@id" value="biblissima_ms_3"/>
+      <dots:objectProperty name="name" value="biblissima_ms_3_nom"/>
+    </schema:exampleOfWork>
+    <!-- Autorités Biblissima des lieux et établissements, affichées sous Sujet dans la notice. -->
+    <schema:about scope="document" source="./document.tsv" type="object">
+      <dots:objectProperty name="@id" value="biblissima_lieux"/>
+      <dots:objectProperty name="name" value="biblissima_lieu_nom"/>
+    </schema:about>
+    <schema:about scope="document" source="./document.tsv" type="object">
+      <dots:objectProperty name="@id" value="biblissima1_collectivités"/>
+      <dots:objectProperty name="name" value="biblissima_collectivite_nom"/>
+    </schema:about>
     <dts:download scope="document" xpath="let $id := /TEI/@xml:id return concat('api/dts/document?resource=', $id)" prefix="https://data.chartes.psl.eu/"/>
     <!-- 2026-11-13 (Maxime) : TOUS les manifestes du cartulaire, car dots-vue (search-navigation-v3) ne charge que ceux
          déclarés ici : en tête l'édition que nous avons reprise (sourceDesc/@facs, un manifeste par volume), puis ceux des pages
