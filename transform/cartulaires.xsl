@@ -732,12 +732,16 @@
        cartu:du-tome (ci-dessous) garde le filtre explicite, qui couvre aussi le cas où cartu-tome est le document. -->
   <xsl:variable name="cartu-tome" version="3.0"
     select="if ($resource = '') then () else let $doc := document((resolve-uri(concat($resource, '.xml'), static-base-uri()), map:get($cartu-fichiers-tei, $resource), (for $u in (concat('../data/', replace($resource, '-\d+$', ''), '/', $resource, '.xml'), concat('../data/', $resource, '.xml')) return resolve-uri($u, static-base-uri())))[doc-available(.)][1])
-      return if (empty($doc)) then () else if ($cartu-volume = '') then $doc else (id($cartu-volume, $doc))[1]"/>
+      return if (empty($doc)) then () else if ($cartu-volume = '') then $doc else (id($cartu-volume, $doc), $doc)[1]"/>
   <!-- 2026-11-11 : les nœuds (notes, actes) de la ressource servie qui sont dans le tome courant ; tout le document si
        cartu-tome est le document (cartulaire sans tome). -->
   <xsl:function name="cartu:du-tome" as="node()*" version="3.0" xmlns:cartu="urn:cartu">
     <xsl:param name="noeuds" as="node()*"/>
-    <xsl:sequence select="$noeuds[ancestor-or-self::node()[. is $cartu-tome]]"/>
+    <!-- 2026-12-07 : cartulaire dont les tomes ont été retirés de la structure (NDPA-EG) : l'élément du tome n'existe plus,
+         cartu-tome est le document ; le tome se reconnaît alors au préfixe des xml:id (NDPA-EG-02_…). -->
+    <xsl:sequence select="if ($cartu-tome instance of document-node() and $cartu-volume != '')
+                          then $noeuds[ancestor-or-self::*[@xml:id][starts-with(@xml:id, concat($cartu-volume, '_'))]]
+                          else $noeuds[ancestor-or-self::node()[. is $cartu-tome]]"/>
   </xsl:function>
   <!-- 2026-11-11 : TEI COMPAGNONS PAR NOM DE FICHIER. Les cartulaires sont rangés par diocèse (data/diocese-chartres/NDCH-EG.xml,
        data/diocese-paris/SMPA-AB/SMPA-AB-01.xml…) : les chemins fixes compagnons/<res>.xml et ../data/<res>.xml ne trouvent plus rien.
@@ -1722,7 +1726,7 @@
        {base}NDPA-EG?refId=NDPA-EG-03. Remplace les modèles par tome (NDPA-EG-01..04, SMPA-AB-02, SMPA-AB-03). -->
   <xsl:template match="tei:idno[not(@type = 'URI' and ../tei:title)][matches(normalize-space(.), '^http://elec\.enc\.sorbonne\.fr/cartulaires/(MAUB-AB|NDPA-EG|SCCO-AB|SMPA-AB)(-\d+)?$')]" priority="14">
     <xsl:variable name="cible" select="substring-after(normalize-space(.), '/cartulaires/')"/>
-    <a class="idno d5-local" href="{$document-base}{replace($cible, '-\d+$', '')}{if (matches($cible, '-\d+$')) then concat('?refId=', $cible) else ''}"><xsl:apply-templates/></a>
+    <a class="idno d5-local" href="{$document-base}{replace($cible, '-\d+$', '')}{if (matches($cible, '-\d+$') and not(starts-with($cible, 'NDPA-EG'))) then concat('?refId=', $cible) else ''}"><xsl:apply-templates/></a>
   </xsl:template>
   <xsl:template match="tei:idno[not(@type = 'URI' and ../tei:title)][normalize-space(.) = 'http://elec.enc.sorbonne.fr/cartulaires/SAPC-AB']" priority="14">
     <a class="idno d5-local" href="{$document-base}SAPC-AB"><xsl:apply-templates/></a>
