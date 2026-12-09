@@ -1569,11 +1569,12 @@
     </a>
   </xsl:template>
 
-  <!-- Cote d'un manuscrit témoin liée à Biblissima (<ref type="biblissima">) : la cote reste du texte,
-       suivie d'un petit logo cliquable (style dans cartulaires.customFonts.css). -->
+  <!-- Cote d'un manuscrit témoin liée à Biblissima (<ref type="biblissima">) : la cote reste du texte, suivie d'un logo
+       vers le portail (2e URL de @target, sinon la 1re, entité data). Style dans cartulaires.customFonts.css. -->
   <xsl:template match="tei:witness//tei:ref[@type = 'biblissima'][starts-with(@target, 'http')]" priority="13">
+    <xsl:variable name="urls" select="tokenize(normalize-space(@target), ' ')"/>
     <xsl:apply-templates/>
-    <a class="cartu-biblissima" href="{@target}" target="_blank" rel="noopener"
+    <a class="cartu-biblissima" href="{($urls[contains(., 'portail.biblissima.fr')], $urls[1])[1]}" target="_blank" rel="noopener"
        title="Notice du manuscrit dans Biblissima" aria-label="Notice du manuscrit dans Biblissima"/>
   </xsl:template>
 
