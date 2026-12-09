@@ -1323,8 +1323,9 @@
 
   <!-- 2026-12-04 : liens texte -> index (<rs ref="#..._rs_..."> ou <rs target="#..._rs_...">).
        Résout l'entrée cible dans le TEI complet via cartu:cible-tei-de, trouve sa liste de lettre parente,
-       et fabrique le lien vers la page de lettre + ancre de l'entrée. -->
-  <xsl:template match="tei:rs[not(ancestor::tei:item)][starts-with(normalize-space(@ref), '#') or starts-with(normalize-space(@target), '#')]" priority="25" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
+       et fabrique le lien vers la page de lettre + ancre de l'entrée.
+       2026-12-09 : pas pour VNDP-AB (Maxime : les autres cartulaires n'ont pas ces liens) ; gardé pour SGPA-AB. -->
+  <xsl:template match="tei:rs[not(ancestor::tei:item)][starts-with(normalize-space(@ref), '#') or starts-with(normalize-space(@target), '#')][not(starts-with(normalize-space(@ref), '#VNDP-AB_') or starts-with(normalize-space(@target), '#VNDP-AB_'))]" priority="25" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
     <xsl:variable name="raw" select="if (starts-with(normalize-space(@ref), '#')) then normalize-space(@ref) else normalize-space(@target)"/>
     <xsl:variable name="id" select="substring-after($raw, '#')"/>
     <xsl:variable name="res" select="cartu:res-de($id)"/>
