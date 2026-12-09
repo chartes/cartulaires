@@ -115,19 +115,6 @@
       <dots:objectProperty name="@id" value="biblissima1_collectivités"/>
       <dots:objectProperty name="name" value="biblissima_collectivite_nom"/>
     </schema:about>
-    <!-- Témoins manuscrits Biblissima (NDCH-EG, NDPA-EG, SCCO-AB), affichés sous Notice. -->
-    <schema:exampleOfWork scope="document" source="./document.tsv" type="object">
-      <dots:objectProperty name="@id" value="biblissima_ms_1"/>
-      <dots:objectProperty name="name" value="biblissima_ms_1_nom"/>
-    </schema:exampleOfWork>
-    <schema:exampleOfWork scope="document" source="./document.tsv" type="object">
-      <dots:objectProperty name="@id" value="biblissima_ms_2"/>
-      <dots:objectProperty name="name" value="biblissima_ms_2_nom"/>
-    </schema:exampleOfWork>
-    <schema:exampleOfWork scope="document" source="./document.tsv" type="object">
-      <dots:objectProperty name="@id" value="biblissima_ms_3"/>
-      <dots:objectProperty name="name" value="biblissima_ms_3_nom"/>
-    </schema:exampleOfWork>
     <!-- Liens DicoTopo déjà renseignés dans document.tsv, affichés sous Sujet dans la notice. -->
     <schema:about scope="document" source="./document.tsv" type="object">
       <dots:objectProperty name="@id" value="Dico-topo"/>

@@ -1571,6 +1571,14 @@
     </a>
   </xsl:template>
 
+  <!-- 2026-12-09 (Maxime) : notice Biblissima du manuscrit témoin (<ref type="biblissima"> autour de la cote, NDPA-EG) :
+       la cote reste du texte, suivie d'un petit logo cliquable (style et image dans cartulaires.customFonts.css). -->
+  <xsl:template match="tei:witness//tei:ref[@type = 'biblissima'][starts-with(@target, 'http')]" priority="13">
+    <xsl:apply-templates/>
+    <a class="cartu-biblissima" href="{@target}" target="_blank" rel="noopener"
+       title="Notice du manuscrit dans Biblissima" aria-label="Notice du manuscrit dans Biblissima"/>
+  </xsl:template>
+
   <!-- ==== C2-TEMOINS-FIN ==== -->
   <!-- ==== V5-PRESENTATION (2026-09-18) : demandes d'Olivier Canteaut sur la presentation
        des actes et la tradition. Sauvegarde : cartulaires.xsl.bak_v5presentation_20260918.
