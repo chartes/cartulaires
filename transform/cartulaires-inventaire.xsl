@@ -250,7 +250,7 @@
   <!-- Un <details> (image dépliable) ne peut pas vivre dans un <p> HTML : le navigateur ferme le paragraphe avant lui,
        d'où « … cartulaire blanc p. » / « ▸ 523 » sur deux lignes (même défaut, plus ancien, dans « la copie figure » /
        « page 523 (tome 2) »). Le paragraphe de notice qui porte une image dépliable sort donc en div.p. -->
-  <xsl:template match="tei:div[@type = 'notice']/tei:p" priority="19">
+  <xsl:template match="tei:div[@type = 'notice']/tei:p | tei:div[@type = 'notice']//tei:div[@type = ('regeste', 'related-material', 'bibliography', 'inventory-note', 'editorial-note')]/tei:p" priority="19">
     <xsl:variable name="rendu"><xsl:next-match/></xsl:variable>
     <xsl:choose>
       <xsl:when test="$rendu/*:p[.//*:details] and count($rendu/node()[not(self::text()[normalize-space() = ''])]) = 1">
@@ -322,6 +322,49 @@
     </xsl:if>
   </xsl:template>
 
+  <!-- Rubrique de notice encodée en div typée : intitulé rendu comme label type="section", puis son contenu. -->
+  <xsl:template match="tei:div[@type = 'notice']//tei:div[@type = ('regeste', 'related-material', 'bibliography', 'inventory-note', 'editorial-note')]" priority="20">
+    <xsl:for-each select="tei:head[1][normalize-space(.) != '']">
+      <xsl:apply-templates select="tei:pb"/>
+      <p class="isd-rubrique"><xsl:apply-templates select="node()[local-name() != 'pb']"/></p>
+    </xsl:for-each>
+    <xsl:apply-templates select="node() except tei:head[1]"/>
+  </xsl:template>
+
+  <!-- Cote de l'Inventaire et portée d'une référence (page, numéro, tome) : texte seul, balisage pour la recherche. -->
+  <xsl:template match="tei:div[@type = 'notice']//tei:idno[@type = 'cote'] | tei:div[@type = 'notice']//tei:bibl/tei:biblScope" priority="20">
+    <xsl:apply-templates/>
+  </xsl:template>
+
+  <!-- Personnes, lieux, montants, dates, genres et latin des rubriques : texte seul, balisage pour la recherche. -->
+  <xsl:template match="tei:div[@type = 'notice']//tei:div[@type = ('regeste', 'related-material', 'bibliography', 'inventory-note', 'editorial-note')]
+                       //(tei:persName | tei:placeName | tei:measure | tei:date | tei:term[@type = 'genreform'] | tei:foreign)" priority="22">
+    <xsl:apply-templates/>
+  </xsl:template>
+
+  <!-- Premier paragraphe d'une note de l'éditeur sans intitulé : sans retrait, comme après un intitulé. -->
+  <xsl:template match="tei:div[@type = 'notice']//tei:div[@type = 'editorial-note'][not(tei:head)]/tei:p[not(@rend)][not(preceding-sibling::*)]" priority="21">
+    <p class="p noindent"><xsl:apply-templates/></p>
+  </xsl:template>
+
+  <!-- Liste de références d'une rubrique : une entrée par paragraphe, comme les paragraphes de notice. -->
+  <xsl:template match="tei:div[@type = 'notice']//tei:list[@type = 'bibliography']" priority="20">
+    <xsl:for-each select="tei:item">
+      <xsl:variable name="prec" select="preceding-sibling::tei:item[1]"/>
+      <xsl:variable name="rendu">
+        <p class="p{if ($prec) then '' else ' noindent'}">
+          <xsl:apply-templates select="tei:bibl/node() | node()[not(self::tei:bibl)]"/>
+        </p>
+      </xsl:variable>
+      <xsl:choose>
+        <xsl:when test="$rendu/*:p[.//*:details]">
+          <div><xsl:copy-of select="$rendu/*:p/@*"/><xsl:copy-of select="$rendu/*:p/node()"/></div>
+        </xsl:when>
+        <xsl:otherwise><xsl:copy-of select="$rendu"/></xsl:otherwise>
+      </xsl:choose>
+    </xsl:for-each>
+  </xsl:template>
+
   <xsl:template match="tei:div[@type = 'notice']" mode="a" priority="14">
     <xsl:param name="class"/>
     <a>
@@ -334,9 +377,10 @@
   </xsl:template>
 
   <xsl:template name="isd-intitule">
-    <xsl:for-each select="tei:head[not(@type = 'sub')] | tei:label[@type = 'section'][not(following-sibling::*[1][self::tei:p[starts-with(@rend, 'note-')]])][not(normalize-space(.) = 'Références ajoutées par l’éditeur')]">
+    <xsl:for-each select="tei:head[not(@type = 'sub')] | tei:label[@type = 'section'][not(following-sibling::*[1][self::tei:p[starts-with(@rend, 'note-')]])][not(normalize-space(.) = 'Références ajoutées par l’éditeur')]
+        | tei:div[@type = ('regeste', 'related-material', 'bibliography', 'inventory-note')]/tei:head[1]">
       <xsl:choose>
-        <xsl:when test="self::tei:head"><xsl:apply-templates select="." mode="title"/></xsl:when>
+        <xsl:when test="self::tei:head[parent::tei:div[@type = 'notice']]"><xsl:apply-templates select="." mode="title"/></xsl:when>
         <xsl:otherwise><xsl:value-of select="normalize-space(.)"/></xsl:otherwise>
       </xsl:choose>
       <xsl:if test="position() != last()">
@@ -510,6 +554,26 @@
         <xsl:otherwise><xsl:apply-templates/></xsl:otherwise>
       </xsl:choose>
     </p>
+  </xsl:template>
+
+  <!-- Champs d'une période encodés en liste (label/item) et URL de l'ancien site encodée en ref : même rendu que p[@rend]. -->
+  <xsl:template match="tei:div[@type = 'section']/tei:list[@type = 'gloss']" priority="15">
+    <xsl:for-each select="tei:label">
+      <p class="isd-section-info"><span class="isd-libelle"><xsl:value-of select="normalize-space(.)"/><xsl:text> : </xsl:text></span><xsl:apply-templates select="following-sibling::tei:item[1]/node()"/></p>
+    </xsl:for-each>
+  </xsl:template>
+  <xsl:template match="tei:div[@type = 'section']/tei:p[not(@rend)][count(*) = 1][tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/inventaire/')]][normalize-space(.) = normalize-space(tei:ref)]" priority="15">
+    <p class="isd-section-info"><span class="isd-libelle">URL de cette page : </span>
+      <xsl:call-template name="isd-permalien">
+        <xsl:with-param name="brut" select="concat('&lt;', normalize-space(.), '&gt;')"/>
+        <xsl:with-param name="secours" select="node()"/>
+      </xsl:call-template>
+    </p>
+  </xsl:template>
+
+  <!-- Les rubriques d'une notice ne sont pas des entrées du sommaire : la notice y reste une feuille. -->
+  <xsl:template match="tei:div[@type = 'notice']" mode="li" priority="20">
+    <li><xsl:call-template name="a"/></li>
   </xsl:template>
 
   <xsl:template match="tei:graphic[starts-with(@url, 'legacy-source/assets/')]" priority="12">
