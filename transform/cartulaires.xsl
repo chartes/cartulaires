@@ -1321,10 +1321,8 @@
    </xsl:choose>
 </xsl:template>
 
-  <!-- 2026-12-04 : liens texte -> index (<rs ref="#..._rs_..."> ou <rs target="#..._rs_...">).
-       Résout l'entrée cible dans le TEI complet via cartu:cible-tei-de, trouve sa liste de lettre parente,
-       et fabrique le lien vers la page de lettre + ancre de l'entrée.
-       2026-12-09 : pas pour VNDP-AB (Maxime : les autres cartulaires n'ont pas ces liens) ; gardé pour SGPA-AB. -->
+  <!-- Noms du texte liés à l'index (<rs ref|target="#…_rs_…">) : lien vers la page de lettre de l'entrée et son ancre ;
+       pas pour les renvois de VNDP-AB. -->
   <xsl:template match="tei:rs[not(ancestor::tei:item)][starts-with(normalize-space(@ref), '#') or starts-with(normalize-space(@target), '#')][not(starts-with(normalize-space(@ref), '#VNDP-AB_') or starts-with(normalize-space(@target), '#VNDP-AB_'))]" priority="25" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
     <xsl:variable name="raw" select="if (starts-with(normalize-space(@ref), '#')) then normalize-space(@ref) else normalize-space(@target)"/>
     <xsl:variable name="id" select="substring-after($raw, '#')"/>
@@ -1571,8 +1569,8 @@
     </a>
   </xsl:template>
 
-  <!-- 2026-12-09 (Maxime) : notice Biblissima du manuscrit témoin (<ref type="biblissima"> autour de la cote, NDPA-EG) :
-       la cote reste du texte, suivie d'un petit logo cliquable (style et image dans cartulaires.customFonts.css). -->
+  <!-- Cote d'un manuscrit témoin liée à Biblissima (<ref type="biblissima">) : la cote reste du texte,
+       suivie d'un petit logo cliquable (style dans cartulaires.customFonts.css). -->
   <xsl:template match="tei:witness//tei:ref[@type = 'biblissima'][starts-with(@target, 'http')]" priority="13">
     <xsl:apply-templates/>
     <a class="cartu-biblissima" href="{@target}" target="_blank" rel="noopener"
