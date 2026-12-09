@@ -59,7 +59,7 @@
        et celles du site de Saint-Denis (saint-denis-site), 2026-11-24, : rendus par cartulaires-saint-denis.xsl, appelée ici par
        transform(), au lieu d'une feuille <ressource>.xsl par chapitre (routes.xqm). Repérés à leur premier identifiant. -->
   <xsl:variable name="cartu-sd" as="xs:boolean"
-    select="matches(string((//@xml:id)[1]), '^((beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully|cartulaire-blanc|inventaire|saint-denis-site)(-|$)|sd-)')"/>
+    select="matches(string((//@xml:id)[1]), '^((beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully|cartulaire-blanc|inventaire|saint-denis-site|actes-haut-moyen-age)(-|$)|sd-)')"/>
   <xsl:template match="document-node()[$cartu-sd]" priority="1000">
     <xsl:sequence select="transform(map {
         'stylesheet-location': resolve-uri('cartulaires-saint-denis.xsl', static-base-uri()),
@@ -1321,6 +1321,27 @@
    </xsl:choose>
 </xsl:template>
 
+  <!-- 2026-12-04 : liens texte -> index (<rs ref="#..._rs_..."> ou <rs target="#..._rs_...">).
+       Résout l'entrée cible dans le TEI complet via cartu:cible-tei-de, trouve sa liste de lettre parente,
+       et fabrique le lien vers la page de lettre + ancre de l'entrée. -->
+  <xsl:template match="tei:rs[not(ancestor::tei:item)][starts-with(normalize-space(@ref), '#') or starts-with(normalize-space(@target), '#')]" priority="25" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
+    <xsl:variable name="raw" select="if (starts-with(normalize-space(@ref), '#')) then normalize-space(@ref) else normalize-space(@target)"/>
+    <xsl:variable name="id" select="substring-after($raw, '#')"/>
+    <xsl:variable name="res" select="cartu:res-de($id)"/>
+    <xsl:variable name="cible" select="cartu:cible-tei-de($res, $id)"/>
+    <xsl:variable name="liste" select="($cible/ancestor::tei:list[@type = 'index'][@xml:id][not(ancestor::tei:item)])[last()]/@xml:id"/>
+    <xsl:variable name="vedette" select="normalize-space(string(($cible/tei:rs[1], $cible)[1]))"/>
+    <xsl:choose>
+      <xsl:when test="exists($cible) and exists($liste)">
+        <a class="rs linkToIndex" href="{concat($document-base, $res, '?refId=', $liste, '#', $id)}" title="{$vedette}">
+          <xsl:apply-templates/>
+        </a>
+      </xsl:when>
+      <xsl:otherwise>
+        <span class="rs"><xsl:apply-templates/></span>
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
 
   <!--
     Cas propre aux Cartulaires : une note dont @n contient exactement

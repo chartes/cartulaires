@@ -44,6 +44,8 @@
        cartulaires, à côté du Cartulaire blanc. -->
   <xsl:variable name="sd-vers-isd" select="'../../cartulaires/document/'"/>
 
+  <xsl:template match="tei:div[@type = 'ecarte'][@rend = 'hors-sommaire']" priority="30"/>
+
   <xsl:output indent="no"/>
 
 
@@ -232,6 +234,35 @@
     <a class="sd-internal" href="{$sd-vers-sd}sonzogni?refId={substring-after(@target, '#')}"><xsl:apply-templates/></a>
   </xsl:template>
 
+  <!-- 2026-12-01 (Maxime : « s'il y a des renvois dans les notices, essaye de faire le lien si possible », puis « tu peux
+       modifier le TEI ») : dans les « Références données par l'Inventaire général », les pages citées portent un
+       <ref target="image de la page"> posé dans le TEI : Cartulaire blanc (« Au second tome du cartulaire blanc p. 523 »,
+       image Nakala, rendue par le modèle des renvois Nakala), Doublet 1625 et Mabillon, De re diplomatica (« Doublet
+       p. 556 », « Diplomatique p. 469 », images Internet Archive, modèle ci-dessous). Même rendu que les renvois
+       « page N (tome N) » de la rubrique « Correspondance avec le cartulaire blanc » : image dépliable. -->
+  <xsl:template match="tei:ref[starts-with(@target, 'https://iiif.archive.org/')]" priority="18">
+    <details class="sd-folio">
+      <summary><span class="sd-folio-libelle"><xsl:apply-templates/></span></summary>
+      <img class="sd-folio-img" loading="lazy" src="{@target}" alt="{normalize-space(..)}"/>
+    </details>
+  </xsl:template>
+
+  <!-- Un <details> (image dépliable) ne peut pas vivre dans un <p> HTML : le navigateur ferme le paragraphe avant lui,
+       d'où « … cartulaire blanc p. » / « ▸ 523 » sur deux lignes (même défaut, plus ancien, dans « la copie figure » /
+       « page 523 (tome 2) »). Le paragraphe de notice qui porte une image dépliable sort donc en div.p. -->
+  <xsl:template match="tei:div[@type = 'notice']/tei:p" priority="19">
+    <xsl:variable name="rendu"><xsl:next-match/></xsl:variable>
+    <xsl:choose>
+      <xsl:when test="$rendu/*:p[.//*:details] and count($rendu/node()[not(self::text()[normalize-space() = ''])]) = 1">
+        <div>
+          <xsl:copy-of select="$rendu/*:p/@*"/>
+          <xsl:copy-of select="$rendu/*:p/node()"/>
+        </div>
+      </xsl:when>
+      <xsl:otherwise><xsl:copy-of select="$rendu"/></xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
   <!-- dates des notices (TEI refait depuis l'EAD) : deux modèles hteiml de même priorité visent tei:date (XTDE0540) -->
   <xsl:template match="tei:div[@type = 'notice']//tei:date" priority="15">
     <span class="date"><xsl:apply-templates/></span>
@@ -361,7 +392,7 @@
     <xsl:variable name="lab" select="(.//tei:label[@type = 'section'][contains(lower-case(.), 'cartulaire blanc')])[1]"/>
     <xsl:variable name="cb" select="tei:div[@type = 'related-material'][contains(lower-case(tei:head[1]), 'cartulaire blanc')]
         | $lab/following-sibling::*[not(self::tei:label[@type = 'section'])][preceding-sibling::tei:label[@type = 'section'][1] is $lab]"/>
-    <xsl:variable name="img" select="($cb/descendant-or-self::tei:p[contains(., 'copie figure')]//tei:ref[starts-with(@target, 'http')])[1]"/>
+    <xsl:variable name="imgs" select="$cb/descendant-or-self::tei:p[contains(., 'copie figure')]//tei:ref[starts-with(@target, 'http')][matches(normalize-space(.), 'tome\s*[12]')]"/>
     <xsl:variable name="eds" as="element()*">
       <xsl:for-each select="$cb//tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/cartulaire/tome')]">
         <xsl:variable name="rendu"><xsl:apply-templates select="."/></xsl:variable>
@@ -369,14 +400,22 @@
           <a class="sd-internal isd-lien-edition" href="{@href}" title="Édition de l'acte : {normalize-space(.)}"><xsl:value-of select="normalize-space(.)"/></a>
         </xsl:for-each>
       </xsl:for-each>
+      <!-- 2026-12-08 (Maxime : « l'image est déjà dans l'acte du cartulaire blanc, juste faire le lien à l'acte ») : acte édité
+           que la notice ne signale pas. Recherche faite sur les 1 894 notices sans « existe déjà sous le numéro » : 10 ont leur
+           page de copie dans un acte édité, une seule est cet acte (n° 956 = Beaurain 87 : mêmes dates [1218, sept.-1222, mai],
+           même objet, même page 575 ; l'édition dit « Analyse non retrouvée dans l'Inv. gén. »). Les 9 autres pages portent
+           d'autres actes ; les 3 renvois « Inv. gén. » de la tradition (Beaurain 45, Pierrefitte 11, Rueil 54) ne
+           concordent pas avec les notices 1354, 1520, 2739 (dates et objets différents) : non liés. -->
+      <xsl:if test="@xml:id = 'ISD-vol1_notice956' and not($cb//tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/cartulaire/tome')])">
+        <a class="sd-internal isd-lien-edition" href="{$sd-vers-sd}beaurain?refId=beaurain-acte87" title="Édition de l'acte : Beaurain 87">Beaurain 87</a>
+      </xsl:if>
     </xsl:variable>
     <xsl:choose>
-      <!-- 2026-12-01 (Maxime, sur la liste des métadonnées : « faut le mettre ici au fait le lien au cartulaire ») : plus rien
-           en tête de notice ; le lien au Cartulaire blanc est une ligne des métadonnées. Acte édité au Cartulaire blanc
-           (470 notices) : « Édition de l'acte » → l'acte. Acte seulement copié : « Cartulaire blanc » → le tome qui porte la
-           copie (page « Tome N (Archives nationales LL 115x) » des images, d'où l'on feuillette le registre ; les pages n'ont
-           pas d'ancre propre), tome lu dans le libellé du renvoi « page 2 (tome 1) ». L'image reste dans la rubrique
-           « Correspondance avec le cartulaire blanc ». -->
+      <!-- 2026-12-01 / 2026-12-08 (Maxime) : plus rien en tête de notice ; le lien au Cartulaire blanc est une ligne
+           des métadonnées, et la rubrique « Correspondance avec le cartulaire blanc » est retirée du corps de la notice.
+           Acte édité au Cartulaire blanc (470 notices) : « Édition de l'acte » → l'acte. Acte seulement copié :
+           « Cartulaire blanc » → le(s) tome(s) qui porte(nt) la copie (« Images du Cartulaire blanc », où la vignette
+           ouvre Mirador), avec toutes les pages citées. -->
       <xsl:when test="$forme = 'dl' and exists($eds)">
         <dt>Édition de l'acte</dt>
         <dd>
@@ -386,20 +425,32 @@
           </xsl:for-each>
         </dd>
       </xsl:when>
-      <xsl:when test="$forme = 'dl' and $img and matches(normalize-space($img), 'tome\s*[12]')">
-        <xsl:variable name="tome" select="replace(normalize-space($img), '^.*tome\s*([12]).*$', '$1')"/>
+      <xsl:when test="$forme = 'dl' and exists($imgs)">
         <dt>Cartulaire blanc</dt>
         <dd>
-          <a class="sd-internal isd-lien-edition" href="{$sd-vers-sd}cartulaire-blanc-images?refId=sd-les-images--images-cb--tome{$tome}"
-             title="Copie de l'acte au Cartulaire blanc : {normalize-space($img)} (Archives nationales, LL {if ($tome = '1') then '1157' else '1158'})">Tome <xsl:value-of select="$tome"/> (Archives nationales, LL <xsl:value-of select="if ($tome = '1') then '1157' else '1158'"/>), <xsl:value-of select="replace(normalize-space($img), '\s*\(tome\s*[12]\)', '')"/></a>
+          <xsl:variable name="tomes" select="distinct-values(for $r in $imgs return replace(normalize-space($r), '^.*tome\s*([12]).*$', '$1'))"/>
+          <xsl:for-each select="$tomes">
+            <xsl:variable name="tome" select="."/>
+            <xsl:variable name="pages" select="string-join(for $r in $imgs[matches(normalize-space(.), concat('tome\s*', $tome))] return normalize-space(replace(normalize-space($r), '\s*\(tome\s*[12]\)', '')), ', ')"/>
+            <xsl:variable name="cote" select="if ($tome = '1') then '1157' else '1158'"/>
+            <xsl:if test="position() gt 1"><xsl:text> ; </xsl:text></xsl:if>
+            <div class="isd-cb-reference">
+              <span class="isd-cb-reference-label">Tome <xsl:value-of select="$tome"/> (Archives nationales, LL <xsl:value-of select="$cote"/>), <xsl:value-of select="$pages"/></span>
+              <span class="isd-cb-reference-vignettes">
+                <xsl:for-each select="$imgs[matches(normalize-space(.), concat('tome\s*', $tome))]">
+                  <a class="pb" href="{@target}" data-manifest="https://cartulaires-2fe77c.gitpages.huma-num.fr/manifests/saint-denis-LL{$cote}.json"/>
+                </xsl:for-each>
+              </span>
+            </div>
+          </xsl:for-each>
         </dd>
       </xsl:when>
     </xsl:choose>
   </xsl:template>
 
-  <!-- 2026-12-01 (Maxime, notice 59 : « L'édition de l'acte existe déjà sous le(s) numéro(s) : Beaurain 1, pas besoin
-       d'avoir ça dans Correspondance avec le cartulaire blanc ») : la phrase (470 notices) n'est pas rendue ; son lien
-       est déjà la ligne « Édition de l'acte » des métadonnées (isd-acte-liens, qui la lit dans le TEI, laissé intact). -->
+  <!-- 2026-12-08 (Maxime) : rubrique « Correspondance avec le cartulaire blanc » supprimée du corps de la notice ;
+       ses renvois sont déjà dans les métadonnées (isd-acte-liens, qui la lit dans le TEI, laissé intact). -->
+  <xsl:template match="tei:div[@type = 'notice']//tei:div[@type = 'related-material'][contains(lower-case(tei:head[1]), 'cartulaire blanc')]" priority="30"/>
   <xsl:template match="tei:div[@type = 'notice']//tei:p[contains(., 'existe déjà sous le')]
                        [.//tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/cartulaire/tome')]]" priority="30"/>
 
@@ -471,8 +522,8 @@
     <xsl:variable name="cote" select="replace(@corresp, '^.*saint-denis-LL(\d+)\.json$', 'LL $1')"/>
     <xsl:variable name="tome" select="if ($cote = 'LL 1189') then '1' else if ($cote = 'LL 1190') then '2' else '3'"/>
     <span class="sd-pb sd-pb-iiif">
-      <a class="pb" href="{@facs}" data-manifest="{@corresp}"/>
       <span class="sd-folio-libelle"><xsl:value-of select="concat('Inventaire général, tome ', $tome, ' (', $cote, ')', if (normalize-space(@n) != '') then concat(', page ', normalize-space(@n)) else '')"/></span>
+      <a class="pb" href="{@facs}" data-manifest="{@corresp}"/>
     </span>
   </xsl:template>
 
@@ -626,11 +677,13 @@
       <xsl:when test="some $d in ('nkl.3071p6i6', 'nkl.e8ead29u', 'nkl.27fah120') satisfies contains(@target, $d)">
         <a class="lien-archives-nationales lien-nakala" href="{@target}" target="_blank" rel="noopener" title="Voir l'image"><xsl:apply-templates/></a>
       </xsl:when>
+      <xsl:when test="contains(@target, 'nkl.baff6mk9') or contains(@target, 'nkl.76dcd10a')">
+        <xsl:variable name="tome" select="if (contains(@target, 'nkl.76dcd10a')) then '2' else '1'"/>
+        <a class="sd-internal" href="{$sd-vers-sd}cartulaire-blanc-images?refId=sd-les-images--images-cb--tome{$tome}"
+           title="Consulter le Cartulaire blanc, tome {$tome} (Archives nationales, LL {if ($tome = '1') then '1157' else '1158'})"><xsl:apply-templates/></a>
+      </xsl:when>
       <xsl:otherwise>
-        <details class="sd-folio">
-          <summary><span class="sd-folio-libelle"><xsl:apply-templates/></span></summary>
-          <img class="sd-folio-img" loading="lazy" src="{@target}" alt="{normalize-space(.)}"/>
-        </details>
+        <a class="lien-nakala" href="{@target}" target="_blank" rel="noopener" title="Voir l'image"><xsl:apply-templates/></a>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
@@ -652,7 +705,7 @@
   <xsl:template match="tei:ref[contains(@target, 'enc.sorbonne.fr')][ends-with(lower-case(@target), '.zip')]"
                 priority="16">
     <a class="sd-telechargement"
-       href="{$sd-fichiers}/images/saint-denis/telechargements/{tokenize(@target, '/')[last()]}"
+       href="../../images/saint-denis/telechargements/{tokenize(@target, '/')[last()]}"
        target="_blank" rel="noopener">
       <xsl:apply-templates/>
     </a>
@@ -810,6 +863,11 @@
       </xsl:when>
       <xsl:when test="exists($ig-page)">
         <a class="sd-internal sd-site-page" href="{$sd-vers-chapitres}{$ig-res}?refId={$ig-page}{if ($id != $ig-page) then concat('#', $id) else ''}">
+          <xsl:apply-templates/>
+        </a>
+      </xsl:when>
+      <xsl:when test="$rub = 'sd-actes-haut-moyen-age'">
+        <a class="sd-internal sd-site-page" href="{$sd-vers-sd}actes-haut-moyen-age?refId={$rub}">
           <xsl:apply-templates/>
         </a>
       </xsl:when>

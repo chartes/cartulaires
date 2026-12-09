@@ -635,7 +635,11 @@
       <xsl:otherwise>
         <span class="sd-pb sd-pb-iiif">
           <a class="pb" href="{@facs}" data-manifest="{@corresp}"/>
-          <span class="sd-folio-libelle"><xsl:value-of select="$libelle"/></span>
+          <!-- 2026-12-08 (Maxime, Beaurain 87) : dans le texte des actes, la vignette seule, sans le libellé
+               « Cartulaire blanc, tome 1 (LL 1157), page N » ; il reste sur les pages « Images du Cartulaire blanc ». -->
+          <xsl:if test="$galerie">
+            <span class="sd-folio-libelle"><xsl:value-of select="$libelle"/></span>
+          </xsl:if>
         </span>
       </xsl:otherwise>
     </xsl:choose>
@@ -839,19 +843,39 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- Rôle (25/11) : renvoi vers une image Nakala du dépôt Saint-Denis (nkl.9b4el93a). Inventaire général
-       (LL 1189-1191, ex-liens SIV) : lien vers l'image, nouvel onglet ; Cartulaire blanc (LL 1157-1158,
-       ex-voir.html?ns=) : folio dépliable avec l'image IIIF. -->
+  <!-- Rôle (25/11, mis à jour 08/12) : renvoi vers une image Nakala du dépôt Saint-Denis (nkl.9b4el93a).
+       Inventaire général (LL 1189-1191, ex-liens SIV) : lien vers l'image, nouvel onglet.
+       Cartulaire blanc (LL 1157-1158) : dans la table des actes, renvoi direct vers l'acte édité (où la vignette
+       ouvre Mirador) ; ailleurs, renvoi vers la page du tome dans « Images du Cartulaire blanc » (sans <details>). -->
   <xsl:template match="tei:ref[starts-with(@target, 'https://api.nakala.fr/iiif/')]" priority="18">
+    <xsl:variable name="acte-ref" select="if (ancestor::tei:div[@xml:id = 'sd-les-textes--cartulaire-blanc--parcourir--table-des-actes'])
+        then (ancestor::tei:row[1]/tei:cell[2]//tei:ref[starts-with(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')])[1]
+        else ()"/>
     <xsl:choose>
       <xsl:when test="some $d in ('nkl.3071p6i6', 'nkl.e8ead29u', 'nkl.27fah120') satisfies contains(@target, $d)">
         <a class="lien-archives-nationales lien-nakala" href="{@target}" target="_blank" rel="noopener" title="Voir l'image"><xsl:apply-templates/></a>
       </xsl:when>
+      <xsl:when test="exists($acte-ref)">
+        <xsl:variable name="rendu"><xsl:apply-templates select="$acte-ref"/></xsl:variable>
+        <xsl:variable name="href" select="($rendu//*:a/@href)[1]"/>
+        <xsl:choose>
+          <xsl:when test="$href">
+            <a class="sd-internal" href="{$href}" title="Consulter l'acte dans le Cartulaire blanc"><xsl:apply-templates/></a>
+          </xsl:when>
+          <xsl:otherwise>
+            <xsl:variable name="tome" select="if (contains(@target, 'nkl.76dcd10a')) then '2' else '1'"/>
+            <a class="sd-internal" href="{$sd-vers-sd}cartulaire-blanc-images?refId=sd-les-images--images-cb--tome{$tome}"
+               title="Consulter le Cartulaire blanc, tome {$tome} (Archives nationales, LL {if ($tome = '1') then '1157' else '1158'})"><xsl:apply-templates/></a>
+          </xsl:otherwise>
+        </xsl:choose>
+      </xsl:when>
+      <xsl:when test="contains(@target, 'nkl.baff6mk9') or contains(@target, 'nkl.76dcd10a')">
+        <xsl:variable name="tome" select="if (contains(@target, 'nkl.76dcd10a')) then '2' else '1'"/>
+        <a class="sd-internal" href="{$sd-vers-sd}cartulaire-blanc-images?refId=sd-les-images--images-cb--tome{$tome}"
+           title="Consulter le Cartulaire blanc, tome {$tome} (Archives nationales, LL {if ($tome = '1') then '1157' else '1158'})"><xsl:apply-templates/></a>
+      </xsl:when>
       <xsl:otherwise>
-        <details class="sd-folio">
-          <summary><span class="sd-folio-libelle"><xsl:apply-templates/></span></summary>
-          <img class="sd-folio-img" loading="lazy" src="{@target}" alt="{normalize-space(.)}"/>
-        </details>
+        <a class="lien-nakala" href="{@target}" target="_blank" rel="noopener" title="Voir l'image"><xsl:apply-templates/></a>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
