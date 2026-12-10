@@ -36,9 +36,6 @@
   <!-- 2026-11-24 : les pages du site (saint-denis-site) sont elles aussi passées dans les cartulaires : le projet
        saint-denis est vide. -->
   <xsl:variable name="sd-vers-sd" select="'../../cartulaires/document/'"/>
-  <!-- 2026-12-01 : image Nakala d'une page de l'Inventaire → même page aux Archives nationales (table à côté de la feuille) -->
-  <xsl:variable name="isd-an" select="document(resolve-uri('cartulaires-inventaire-an.xml', static-base-uri()))"/>
-  <xsl:key name="isd-an" match="Q{}p" use="@nakala"/>
   <!-- 2026-11-24 : l'Inventaire général (ISD-vol1-3, avec son introduction, ses images et son index des auteurs)
        quitte le projet saint-denis pour la collection « Chartes médiévales de l'abbaye de Saint-Denis » des
        cartulaires, à côté du Cartulaire blanc. -->
@@ -207,11 +204,12 @@
            tei:pb ci-dessous avec le manifeste du tome. -->
       <xsl:if test="not(tei:pb)">
         <xsl:variable name="ref" select="(tei:list[@type = 'gloss']/tei:item[starts-with(normalize-space(preceding-sibling::tei:label[1]), 'Édition réalisée')]
-            //tei:ref[matches(@target, 'nkl\.(3071p6i6|e8ead29u|27fah120)/')])[1]"/>
+            //tei:ref[matches(string((@facs, @target)[1]), 'nkl\.(3071p6i6|e8ead29u|27fah120)/')])[1]"/>
         <xsl:if test="$ref">
-          <xsl:variable name="ll" select="if (contains($ref/@target, '3071p6i6')) then '1189' else if (contains($ref/@target, 'e8ead29u')) then '1190' else '1191'"/>
+          <xsl:variable name="image" select="string(($ref/@facs, $ref/@target)[1])"/>
+          <xsl:variable name="ll" select="if (contains($image, '3071p6i6')) then '1189' else if (contains($image, 'e8ead29u')) then '1190' else '1191'"/>
           <xsl:variable name="pb" as="element()">
-            <tei:pb n="{normalize-space($ref)}" facs="{$ref/@target}"
+            <tei:pb n="{normalize-space($ref)}" facs="{$image}"
                     corresp="https://cartulaires-2fe77c.gitpages.huma-num.fr/manifests/saint-denis-LL{$ll}.json"/>
           </xsl:variable>
           <xsl:apply-templates select="$pb"/>
@@ -733,11 +731,6 @@
        ex-voir.html?ns=) : folio dépliable avec l'image IIIF. -->
   <xsl:template match="tei:ref[starts-with(@target, 'https://api.nakala.fr/iiif/')]" priority="18">
     <xsl:choose>
-      <!-- 2026-12-01 (Maxime : « remettre le lien Archives nationales ») : la page de l'Inventaire s'ouvre de nouveau dans
-           la visionneuse des AN (page exacte, comme le 24/11) ; l'image Nakala reste celle de la vignette dots-vue. -->
-      <xsl:when test="key('isd-an', @target, $isd-an)">
-        <a class="lien-archives-nationales" href="{key('isd-an', @target, $isd-an)[1]/@an}" target="_blank" rel="noopener" title="Voir aux Archives nationales"><xsl:apply-templates/></a>
-      </xsl:when>
       <xsl:when test="some $d in ('nkl.3071p6i6', 'nkl.e8ead29u', 'nkl.27fah120') satisfies contains(@target, $d)">
         <a class="lien-archives-nationales lien-nakala" href="{@target}" target="_blank" rel="noopener" title="Voir l'image"><xsl:apply-templates/></a>
       </xsl:when>
