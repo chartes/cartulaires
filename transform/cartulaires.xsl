@@ -1321,27 +1321,6 @@
    </xsl:choose>
 </xsl:template>
 
-  <!-- Noms du texte liés à l'index (<rs ref|target="#…_rs_…">) : lien vers la page de lettre de l'entrée et son ancre ;
-       pas pour les renvois de VNDP-AB. -->
-  <xsl:template match="tei:rs[not(ancestor::tei:item)][starts-with(normalize-space(@ref), '#') or starts-with(normalize-space(@target), '#')][not(starts-with(normalize-space(@ref), '#VNDP-AB_') or starts-with(normalize-space(@target), '#VNDP-AB_'))]" priority="25" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
-    <xsl:variable name="raw" select="if (starts-with(normalize-space(@ref), '#')) then normalize-space(@ref) else normalize-space(@target)"/>
-    <xsl:variable name="id" select="substring-after($raw, '#')"/>
-    <xsl:variable name="res" select="cartu:res-de($id)"/>
-    <xsl:variable name="cible" select="cartu:cible-tei-de($res, $id)"/>
-    <xsl:variable name="liste" select="($cible/ancestor::tei:list[@type = 'index'][@xml:id][not(ancestor::tei:item)])[last()]/@xml:id"/>
-    <xsl:variable name="vedette" select="normalize-space(string(($cible/tei:rs[1], $cible)[1]))"/>
-    <xsl:choose>
-      <xsl:when test="exists($cible) and exists($liste)">
-        <a class="rs linkToIndex" href="{concat($document-base, $res, '?refId=', $liste, '#', $id)}" title="{$vedette}">
-          <xsl:apply-templates/>
-        </a>
-      </xsl:when>
-      <xsl:otherwise>
-        <span class="rs"><xsl:apply-templates/></span>
-      </xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
   <!--
     Cas propre aux Cartulaires : une note dont @n contient exactement
     une lettre minuscule (a, b, c...) est traitee comme un element
