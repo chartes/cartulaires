@@ -1321,6 +1321,14 @@
    </xsl:choose>
 </xsl:template>
 
+  <!-- Nom du texte lié à son entrée d'index : @ref = l'entrée, @corresp = la page de lettre qui la contient. -->
+  <xsl:template match="tei:rs[not(ancestor::tei:item)][starts-with(normalize-space(@ref), '#')][starts-with(normalize-space(@corresp), '#')]" priority="25" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
+    <xsl:variable name="id" select="substring-after(normalize-space(@ref), '#')"/>
+    <a class="rs linkToIndex" href="{concat($document-base, cartu:res-de($id), '?refId=', substring-after(normalize-space(@corresp), '#'), '#', $id)}">
+      <xsl:apply-templates/>
+    </a>
+  </xsl:template>
+
   <!--
     Cas propre aux Cartulaires : une note dont @n contient exactement
     une lettre minuscule (a, b, c...) est traitee comme un element
