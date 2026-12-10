@@ -115,10 +115,11 @@
       <dots:objectProperty name="@id" value="biblissima1_collectivités"/>
       <dots:objectProperty name="name" value="biblissima_collectivite_nom"/>
     </schema:about>
-    <!-- Liens DicoTopo déjà renseignés dans document.tsv, affichés sous Sujet dans la notice. -->
+    <!-- Liens DicoTopo de document.tsv, affichés sous Sujet dans la notice ; nom lu dans le TSV pour que
+         l'objet disparaisse quand le document n'a pas de lien. -->
     <schema:about scope="document" source="./document.tsv" type="object">
       <dots:objectProperty name="@id" value="Dico-topo"/>
-      <dots:objectProperty name="name" resourceId="all">Dictionnaire topographique de la France</dots:objectProperty>
+      <dots:objectProperty name="name" value="Dico-topo_nom"/>
     </schema:about>
     <dts:download scope="document" xpath="let $id := /TEI/@xml:id return concat('api/dts/document?resource=', $id)" prefix="https://data.chartes.psl.eu/"/>
     <!-- 2026-11-13 (Maxime) : TOUS les manifestes du cartulaire, car dots-vue (search-navigation-v3) ne charge que ceux
