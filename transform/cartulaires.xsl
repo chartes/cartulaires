@@ -711,175 +711,36 @@
        (« <x>voir</x> », « Brice (De Ployart<x>)</x> »). Le contenu compte, la balise non. -->
   <xsl:template match="tei:x" priority="10"><xsl:apply-templates/></xsl:template>
 
-  <!-- 2026-10-06 : « note N » et « n. dors. » de l'index (SMPA-AB-03 : 2 494 et 392 renvois).
-       Le livre numérote ses notes PAR PAGE, tous actes confondus : « 278, note 3 », c'est la
-       3e note chiffrée de la page 625, que le TEI appelle 278_7 et que l'acte affiche « 7 »
-       (numérotation suivie, voir note-n). « n. dors. » : la mention portée au dos de l'acte,
-       paragraphes « Au dos, d'une main… » (ancre cartu-dos, plus bas).
-       - L'acte : le renvoi (ref) qui précède, ou, s'il n'y en a pas, celui que la conversion a mis
-         en commentaire (« doublon meme acte »).
-       - La page : le @n « acte-page » du renvoi ou de son commentaire (« 278-625 »). Si elle
-         manque ou ne colle pas, la seule page de l'acte où la note N est bien dans cet acte.
-       - Sinon (ambigu, ou aucun acte) : le texte reste tel quel.
-       Un seul lien : « 278, note 7 » mène à la note (le numéro d'acte seul n'apprend rien de
-       plus) ; la précision qui suit le même renvoi (« note 3, note 1 ») a son propre lien.
-       L'index ne voit pas les actes : on lit le cartulaire entier, comme Montferrand
-       (montferrand.xml) — posé à côté de la feuille une fois déployé, ../data/ dans le dépôt.
-       Pas l'API : interblocage (voir comptes.xsl). -->
-  <!-- 2026-11-11 : cartu-tome est l'ELEMENT du tome courant (id = cartu-volume) quand il y en a un, sinon le document.
-       Mesuré avec Saxon 10.9 : key(nom, valeur, élément) ne rend que le sous-arbre de cet élément (1 acte « 1 » dans
-       SMPA-AB-03, contre 4 sur le document) ; id(valeur, élément) reste à l'échelle du document (ids uniques).
-       cartu:du-tome (ci-dessous) garde le filtre explicite, qui couvre aussi le cas où cartu-tome est le document. -->
-  <xsl:variable name="cartu-tome" version="3.0"
-    select="if ($resource = '') then () else let $doc := document((resolve-uri(concat($resource, '.xml'), static-base-uri()), map:get($cartu-fichiers-tei, $resource), (for $u in (concat('../data/', replace($resource, '-\d+$', ''), '/', $resource, '.xml'), concat('../data/', $resource, '.xml')) return resolve-uri($u, static-base-uri())))[doc-available(.)][1])
-      return if (empty($doc)) then () else if ($cartu-volume = '') then $doc else (id($cartu-volume, $doc), $doc)[1]"/>
-  <!-- 2026-11-11 : les nœuds (notes, actes) de la ressource servie qui sont dans le tome courant ; tout le document si
-       cartu-tome est le document (cartulaire sans tome). -->
-  <xsl:function name="cartu:du-tome" as="node()*" version="3.0" xmlns:cartu="urn:cartu">
-    <xsl:param name="noeuds" as="node()*"/>
-    <!-- 2026-12-07 : cartulaire dont les tomes ont été retirés de la structure (NDPA-EG) : l'élément du tome n'existe plus,
-         cartu-tome est le document ; le tome se reconnaît alors au préfixe des xml:id (NDPA-EG-02_…). -->
-    <xsl:sequence select="if ($cartu-tome instance of document-node() and $cartu-volume != '')
-                          then $noeuds[ancestor-or-self::*[@xml:id][starts-with(@xml:id, concat($cartu-volume, '_'))]]
-                          else $noeuds[ancestor-or-self::node()[. is $cartu-tome]]"/>
-  </xsl:function>
-  <!-- 2026-11-11 : TEI COMPAGNONS PAR NOM DE FICHIER. Les cartulaires sont rangés par diocèse (data/diocese-chartres/NDCH-EG.xml,
-       data/diocese-paris/SMPA-AB/SMPA-AB-01.xml…) : les chemins fixes compagnons/<res>.xml et ../data/<res>.xml ne trouvent plus rien.
-       Une map « nom du fichier sans .xml → URI » est lue une fois, en récursif, dans compagnons/ et ../data/. Chaque lecture est protégée
-       (xsl:try) : un dossier absent ne fait pas planter la feuille. Les trois recherches (cartu-tome, cartu:cible-tei-de, edt:compagnon)
-       essaient d'abord « <res>.xml » à côté de la feuille, puis cette map, puis les anciens chemins en repli. -->
-  <xsl:variable name="cartu-fichiers-tei" as="map(xs:string, xs:anyURI)" version="3.0">
-    <xsl:variable name="collections" as="xs:anyURI*">
-      <xsl:for-each select="('compagnons/', '../data/')">
-        <xsl:try select="uri-collection(concat(resolve-uri(., static-base-uri()), '?select=*.xml;recurse=yes'))">
-          <xsl:catch select="()"/>
-        </xsl:try>
-      </xsl:for-each>
-    </xsl:variable>
-    <xsl:sequence select="map:merge(for $u in $collections return map:entry(replace(tokenize(string($u), '/')[last()], '\.xml$', ''), $u), map {'duplicates': 'use-first'})"/>
-  </xsl:variable>
-  <!-- notes chiffrées (« acte_N ») par page imprimée, dans l'ordre du livre -->
-  <xsl:key name="cartu-note-page" version="3.0"
-    match="tei:note[matches(normalize-space(@n), '^[^_\s]+_\d+$')]"
-    use="string(preceding::tei:pb[1]/@n)"/>
-
-  <!-- précision de l'index : « note N » ou « n. dors. » -->
-  <xsl:function name="cartu:precision" as="xs:boolean" version="3.0"
-    xmlns:cartu="urn:cartu" xmlns:xs="http://www.w3.org/2001/XMLSchema">
-    <xsl:param name="e" as="node()?"/>
-    <xsl:sequence select="exists($e[self::tei:hi[@rend = 'i'][matches(normalize-space(.), '^(note\s+\d+|n\.\s*dors\.)$')][ancestor::tei:item]])"/>
-  </xsl:function>
-
-  <!-- l'élément visé dans le tome (tei:note, ou tei:p « Au dos ») et son acte -->
-  <xsl:function name="cartu:cible" as="element()*" version="3.0"
-    xmlns:cartu="urn:cartu" xmlns:xs="http://www.w3.org/2001/XMLSchema">
-    <xsl:param name="hi" as="element()"/>
-    <xsl:variable name="borne" select="$hi/preceding-sibling::*[not(cartu:precision(.))][1]"/>
-    <xsl:variable name="ref" select="$borne[self::tei:ref[@target]]"/>
-    <!-- commentaires entre la borne et la précision, le plus proche d'abord ; leurs <ref …> -->
-    <xsl:variable name="refs-com" as="xs:string*"
-      select="for $c in reverse($hi/preceding-sibling::comment()[empty($borne) or . &gt;&gt; $borne])
-              return (for $r in tokenize(string($c), '&lt;ref ')[position() gt 1]
-                      return substring-before(concat($r, '&gt;'), '&gt;'))"/>
-    <xsl:variable name="cible-com" select="($refs-com[contains(., 'target=&quot;#')][matches(., 'n=&quot;')]
-        [empty($ref) or contains(., concat('target=&quot;', $ref/@target, '&quot;'))])[1]"/>
-    <!-- 2026-10-07 : l'acte vient d'un VRAI renvoi, jamais d'un commentaire « doublon » (le
-         renvoi mis en commentaire peut désigner le mauvais acte : 13 cas prouvés, D1). Les
-         commentaires ne servent plus qu'à lire la page imprimée du même acte. -->
-    <xsl:variable name="acte" select="if ($ref) then substring-after($ref/@target, '#') else ''"/>
-    <xsl:variable name="n-ref" select="if (matches($ref/@n, '^\d+-\S+$')) then string($ref/@n)
-        else replace($cible-com, '^.*n=&quot;([^&quot;]+)&quot;.*$', '$1', 's')"/>
-    <xsl:variable name="page" select="if (contains($n-ref, '-')) then substring-after($n-ref, '-') else ''"/>
-    <xsl:variable name="texte-acte" select="if (exists($cartu-tome) and $acte != '') then id($acte, $cartu-tome) else ()"/>
-    <xsl:variable name="brut" as="element()*">
-    <xsl:choose>
-      <xsl:when test="empty($texte-acte)"/>
-      <xsl:when test="starts-with(normalize-space($hi), 'n.')">
-        <xsl:sequence select="($texte-acte//tei:p[starts-with(normalize-space(tei:hi[1]), 'Au dos')])[1]"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:variable name="n" select="xs:integer(replace(normalize-space($hi), '\D', ''))"/>
-        <!-- 2026-11-11 : notes du tome courant seulement (cartu:du-tome), numérotées dans ce tome -->
-        <xsl:variable name="sur-la-page" select="cartu:du-tome(key('cartu-note-page', $page, $cartu-tome))[$n]"/>
-        <xsl:choose>
-          <xsl:when test="$page != '' and $sur-la-page/ancestor::tei:text[@xml:id][1]/@xml:id = $acte">
-            <xsl:sequence select="$sur-la-page"/>
-          </xsl:when>
-          <xsl:otherwise>
-            <xsl:variable name="dans-l-acte" select="$texte-acte//tei:note[matches(normalize-space(@n), '^[^_\s]+_\d+$')]"/>
-            <xsl:variable name="candidates" select="for $p in distinct-values($dans-l-acte/string(preceding::tei:pb[1]/@n))
-                return cartu:du-tome(key('cartu-note-page', $p, $cartu-tome))[$n][ancestor::tei:text[@xml:id][1]/@xml:id = $acte]"/>
-            <xsl:sequence select="if (count($candidates) = 1) then $candidates else ()"/>
-          </xsl:otherwise>
-        </xsl:choose>
-      </xsl:otherwise>
-    </xsl:choose>
-    </xsl:variable>
-    <!-- 2026-10-07 : on ne lie que si la cible nomme l'entrée (un nom de la vedette ou de la
-         sous-entrée qui porte la précision) ; sinon pas de lien vers la note : le numéro d'acte
-         garde son lien vers l'acte, « note N » reste du texte, comme dans le livre. Sur SMPA-AB-03,
-         ~150 liens sur ~1 900 visaient une note qui ne nomme pas l'entrée. -->
-    <xsl:sequence select="$brut[cartu:nomme(., $hi)]"/>
-  </xsl:function>
-
-  <!-- texte aplati : minuscules, sans accents, apostrophes en blancs -->
-  <xsl:function name="cartu:plat" as="xs:string" version="3.0"
-    xmlns:cartu="urn:cartu" xmlns:xs="http://www.w3.org/2001/XMLSchema">
-    <xsl:param name="s" as="xs:string?"/>
-    <xsl:sequence select="replace(replace(normalize-unicode(lower-case(string($s)), 'NFD'), '\p{Mn}', ''), '[’'']', ' ')"/>
-  </xsl:function>
-  <!-- la cible (note, ou mention au dos et ses paragraphes suivants) nomme-t-elle l'entrée ?
-       Noms = mots à majuscule de 4 lettres et plus de la vedette et de la sous-entrée, comparés
-       sur leurs 5 premières lettres (graphies : Jehanne / Jeanne). -->
-  <xsl:function name="cartu:nomme" as="xs:boolean" version="3.0"
-    xmlns:cartu="urn:cartu" xmlns:xs="http://www.w3.org/2001/XMLSchema">
-    <xsl:param name="c" as="element()"/>
-    <xsl:param name="hi" as="element()"/>
-    <xsl:variable name="item" select="$hi/ancestor::tei:item[1]"/>
-    <xsl:variable name="vedette" select="string(($item/tei:rs, $item/node())[1])"/>
-    <xsl:variable name="avant" select="string-join($hi/preceding-sibling::node()[not(self::comment())] ! string(.), '')"/>
-    <xsl:variable name="sous" select="tokenize($avant, ';[\s&#160;]*—')[last()]"/>
-    <xsl:variable name="vides" select="('saint', 'sainte', 'notre', 'paris', 'eglise', 'famille', 'voir', 'note', 'femme', 'veuve', 'fille', 'frere')"/>
-    <xsl:variable name="mots" select="distinct-values(
-        for $w in tokenize(concat($vedette, ' ', $sous), '[^\p{L}]+')[matches(., '^\p{Lu}')][string-length(.) ge 4]
-        return substring(cartu:plat($w), 1, 5))[not(. = $vides)]"/>
-    <xsl:variable name="texte" select="cartu:plat(string-join(($c, $c[self::tei:p]/following-sibling::tei:p) ! string(.), ' '))"/>
-    <xsl:sequence select="some $m in $mots satisfies matches($texte, concat('(^|[^\p{L}])', $m))"/>
-  </xsl:function>
-
-  <!-- la précision qui suit immédiatement un renvoi visible (« 278, note 3 ») et qui se
-       résout : le renvoi et elle ne font plus qu'un lien -->
+  <!-- Précision de l'index : <ref type="note" target="#acte" n="@n de la note"> ou <ref type="dos" target="#acte"
+       n="numéro de l'acte"> ; collée au renvoi qui la précède, les deux ne font qu'un lien. -->
   <xsl:function name="cartu:fondue" as="xs:boolean" version="3.0"
     xmlns:cartu="urn:cartu" xmlns:xs="http://www.w3.org/2001/XMLSchema">
-    <xsl:param name="hi" as="element()?"/>
-    <xsl:sequence select="cartu:precision($hi)
-      and exists($hi/preceding-sibling::*[1][self::tei:ref[@target]])
-      and (every $t in $hi/preceding-sibling::text()[. &gt;&gt; $hi/preceding-sibling::*[1]] satisfies matches($t, '^[\s,]*$'))
-      and exists(cartu:cible($hi))"/>
+    <xsl:param name="p" as="element()?"/>
+    <xsl:sequence select="exists($p[self::tei:ref[@type = ('note', 'dos')][@target]][ancestor::tei:item])
+      and exists($p/preceding-sibling::*[1][self::tei:ref[@target][not(@type = ('note', 'dos'))]])
+      and (every $t in $p/preceding-sibling::text()[. &gt;&gt; $p/preceding-sibling::*[1]] satisfies matches($t, '^[\s,]*$'))"/>
   </xsl:function>
 
   <xsl:template name="cartu-lien-precision" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
-    <xsl:param name="hi" as="element()"/>
+    <xsl:param name="p" as="element()"/>
     <xsl:param name="numero" as="item()*"/>
-    <xsl:variable name="c" select="cartu:cible($hi)"/>
-    <xsl:variable name="texte-acte" select="$c/ancestor::tei:text[@xml:id][1]"/>
-    <xsl:variable name="dos" select="exists($c/self::tei:p)"/>
-    <!-- 2026-10-28 : numéro affiché dans l'acte = rang de la note chiffrée dans l'acte (pied de page : 1 à n,
-         lettres à part, notes répétées comptées une fois), et non plus note-n -->
-    <xsl:variable name="numero-en-ligne" select="if ($c[self::tei:note]) then 1 + count($c/preceding::tei:note[ancestor::tei:text[@xml:id][1] is $texte-acte][matches(normalize-space(@n), '^[^_\s]+_\d+$')][empty(cartu:note-premiere(.))]) else ''"/>
+    <xsl:variable name="acte" select="substring-after(normalize-space($p/@target), '#')"/>
+    <xsl:variable name="dos" select="$p/@type = 'dos'"/>
+    <xsl:variable name="n" select="normalize-space($p/@n)"/>
+    <xsl:variable name="acte-n" select="if ($dos) then $n else substring-before($n, '_')"/>
+    <xsl:variable name="numero-en-ligne" select="tokenize($n, '_')[last()]"/>
     <a class="cartu-renvoi{if ($dos) then ' cartu-renvoi-dos' else ' cartu-renvoi-note'}"
-       href="{concat($document-base, $resource, '?refId=', $texte-acte/@xml:id, '#',
-              if ($dos) then 'au-dos' else concat('note', normalize-space($c/@n)))}"
-       title="{if ($dos) then concat('Acte ', $texte-acte/@n, ' : note dorsale (mention au dos de l’acte)')
-               else concat('Acte ', $texte-acte/@n, ' — dans le livre : page ', $c/preceding::tei:pb[1]/@n, ', note ',
-                 replace(normalize-space($hi), '\D', ''), ' (notes numérotées par page) ; ici : note ', $numero-en-ligne)}">
+       href="{concat($document-base, cartu:res-de($acte), '?refId=', $acte, '#', if ($dos) then 'au-dos' else concat('note', $n))}"
+       title="{if ($dos) then concat('Acte ', $acte-n, ' : note dorsale (mention au dos de l’acte)')
+               else concat('Acte ', $acte-n, ' — dans le livre : note ', replace(normalize-space($p), '\D', ''),
+                 ' (notes numérotées par page) ; ici : note ', $numero-en-ligne)}">
       <xsl:if test="exists($numero)">
         <span class="cartu-renvoi-acte"><xsl:sequence select="$numero"/></span>
         <xsl:text> </xsl:text>
       </xsl:if>
       <span class="cartu-renvoi-precision">
         <xsl:choose>
-          <xsl:when test="$dos"><xsl:value-of select="normalize-space($hi)"/></xsl:when>
+          <xsl:when test="$dos"><xsl:value-of select="normalize-space($p)"/></xsl:when>
           <xsl:otherwise>
             <xsl:text>note&#160;</xsl:text>
             <xsl:value-of select="$numero-en-ligne"/>
@@ -889,72 +750,41 @@
     </a>
   </xsl:template>
 
-  <!-- renvoi suivi de sa précision : un seul lien -->
-  <xsl:template match="tei:ref[@target][ancestor::tei:item][cartu:fondue(following-sibling::*[1])]"
+  <!-- renvoi suivi de sa précision : un seul lien ; la virgule entre les deux disparaît avec eux -->
+  <xsl:template match="tei:ref[@target][not(@type = ('note', 'dos'))][ancestor::tei:item][cartu:fondue(following-sibling::*[1])]"
     priority="30" version="3.0" xmlns:cartu="urn:cartu">
     <xsl:call-template name="cartu-lien-precision">
-      <xsl:with-param name="hi" select="following-sibling::*[1]"/>
+      <xsl:with-param name="p" select="following-sibling::*[1]"/>
       <xsl:with-param name="numero"><xsl:apply-templates/></xsl:with-param>
     </xsl:call-template>
   </xsl:template>
-  <!-- la virgule entre les deux disparaît avec eux -->
   <xsl:template match="text()[ancestor::tei:item][matches(., '^[\s,]*$')][preceding-sibling::*[1][self::tei:ref[@target]]][cartu:fondue(following-sibling::*[1])]"
     priority="30" version="3.0" xmlns:cartu="urn:cartu"/>
-  <xsl:template match="tei:hi[cartu:precision(.)]" priority="26" version="3.0" xmlns:cartu="urn:cartu">
-    <xsl:choose>
-      <xsl:when test="cartu:fondue(.)"/>
-      <xsl:when test="exists(cartu:cible(.))">
-        <!-- sans renvoi visible devant (il n'existe qu'en commentaire, « doublon meme acte »),
-             le lien porte le numéro de l'acte : « au dos » seul ne dirait pas où il mène -->
-        <xsl:call-template name="cartu-lien-precision">
-          <xsl:with-param name="hi" select="."/>
-          <xsl:with-param name="numero" select="if (preceding-sibling::*[not(cartu:precision(.))][1][self::tei:ref[@target]]) then ()
-              else string(cartu:cible(.)[1]/ancestor::tei:text[@xml:id][1]/@n)"/>
-        </xsl:call-template>
-      </xsl:when>
-      <xsl:otherwise><xsl:next-match/></xsl:otherwise>
-    </xsl:choose>
+  <!-- précision seule (son renvoi n'existe qu'en commentaire) : le lien porte le numéro de l'acte -->
+  <xsl:template match="tei:ref[@type = ('note', 'dos')][@target][ancestor::tei:item]" priority="34" version="3.0" xmlns:cartu="urn:cartu">
+    <xsl:if test="not(cartu:fondue(.))">
+      <xsl:call-template name="cartu-lien-precision">
+        <xsl:with-param name="p" select="."/>
+        <xsl:with-param name="numero" select="if (preceding-sibling::*[not(self::tei:ref[@type = ('note', 'dos')] or self::tei:hi[@rend = 'i'][matches(normalize-space(.), '^(note\s+\d+|n\.\s*dors\.)$')])][1][self::tei:ref[@target]]) then ()
+            else if (@type = 'dos') then normalize-space(@n) else substring-before(normalize-space(@n), '_')"/>
+      </xsl:call-template>
+    </xsl:if>
   </xsl:template>
 
-  <!-- 2026-10-06 : renvois internes des notes d'actes (Saint-Magloire) : « voir plus haut, n° 153,
-       p. 348, n. 6 », « n° 230, p. 509 ». Texte brut dans le TEI. Lien vers la note (la Z-ième
-       note chiffrée de la page Y, comme pour l'index) ou, sans « n. Z » ou si la note ne se
-       retrouve pas, vers l'acte. Un renvoi n'est lié que si l'acte X de CE tome couvre la page Y :
-       les références bibliographiques (« Tuetey, n° 90, p. 6 », « op. cit., t. 2, n° 304,
-       p. 444 ») restent du texte. SMPA-AB-03 : 140 notes + 427 actes ; SMPA-AB-01 : 179 actes. -->
-  <xsl:key name="cartu-acte-n" match="tei:text[@xml:id][@n]" use="string(@n)" version="3.0"/>
-  <xsl:variable name="cartu-renvoi-rx" select="'n°[\s&#160;]*(\d+)[\s&#160;]*,[\s&#160;]*pp?\.[\s&#160;]*(\d+)([\s&#160;]*[-–][\s&#160;]*\d+)?([\s&#160;]*,[\s&#160;]*n\.[\s&#160;]*(\d+))?'" version="3.0"/>
-  <xsl:template match="text()[ancestor::tei:note][not(ancestor::tei:item)][matches(., 'n°[\s&#160;]*\d+[\s&#160;]*,[\s&#160;]*pp?\.[\s&#160;]*\d+')]" priority="22" version="3.0">
-    <xsl:choose>
-      <xsl:when test="empty($cartu-tome)"><xsl:value-of select="."/></xsl:when>
-      <xsl:otherwise>
-        <xsl:analyze-string select="." regex="{$cartu-renvoi-rx}">
-          <xsl:matching-substring>
-            <xsl:variable name="x" select="regex-group(1)"/>
-            <xsl:variable name="y" select="regex-group(2)"/>
-            <xsl:variable name="z" select="regex-group(5)"/>
-            <!-- 2026-11-11 : numéros d'actes recommencent à chaque tome : acte du tome courant seulement -->
-            <xsl:variable name="acte" select="cartu:du-tome(key('cartu-acte-n', $x, $cartu-tome))[1]"/>
-            <xsl:variable name="pages" select="($acte/preceding::tei:pb[1]/@n, $acte//tei:pb/@n) ! string(.)"/>
-            <xsl:choose>
-              <xsl:when test="exists($acte) and $y = $pages">
-                <xsl:variable name="note" select="if ($z != '') then cartu:du-tome(key('cartu-note-page', $y, $cartu-tome))[xs:integer($z)][ancestor::tei:text[@xml:id][1] is $acte] else ()"
-                  xmlns:xs="http://www.w3.org/2001/XMLSchema"/>
-                <xsl:variable name="numero-en-ligne"><xsl:for-each select="$note"><xsl:call-template name="note-n"/></xsl:for-each></xsl:variable>
-                <a class="cartu-renvoi-interne"
-                   href="{concat($document-base, $resource, '?refId=', $acte/@xml:id, if ($note) then concat('#note', normalize-space($note/@n)) else '')}"
-                   title="{if ($note) then concat('Acte ', $x, ' — dans le livre : page ', $y, ', note ', $z, ' (notes numérotées par page) ; ici : note ', $numero-en-ligne)
-                           else concat('Acte ', $x)}">
-                  <xsl:value-of select="."/>
-                </a>
-              </xsl:when>
-              <xsl:otherwise><xsl:value-of select="."/></xsl:otherwise>
-            </xsl:choose>
-          </xsl:matching-substring>
-          <xsl:non-matching-substring><xsl:value-of select="."/></xsl:non-matching-substring>
-        </xsl:analyze-string>
-      </xsl:otherwise>
-    </xsl:choose>
+  <!-- Renvoi d'une note d'acte vers un autre acte (« n° 153, p. 348, n. 6 ») : <ref type="renvoi" target="#acte"
+       n="@n de la note visée, s'il y en a une">. -->
+  <xsl:template match="tei:ref[@type = 'renvoi'][starts-with(normalize-space(@target), '#')]" priority="34" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
+    <xsl:variable name="acte" select="substring-after(normalize-space(@target), '#')"/>
+    <xsl:variable name="n" select="normalize-space(@n)"/>
+    <xsl:variable name="t" select="replace(string(.), '[\s&#160;]+', ' ')"/>
+    <xsl:variable name="x" select="replace($t, '^.*?n°\s*(\d+).*$', '$1')"/>
+    <a class="cartu-renvoi-interne"
+       href="{concat($document-base, cartu:res-de($acte), '?refId=', $acte, if ($n != '') then concat('#note', $n) else '')}"
+       title="{if ($n != '') then concat('Acte ', $x, ' — dans le livre : page ', replace($t, '^.*?pp?\.\s*(\d+).*$', '$1'),
+                 ', note ', replace($t, '^.*n\.\s*(\d+)\s*$', '$1'), ' (notes numérotées par page) ; ici : note ', tokenize($n, '_')[last()])
+               else concat('Acte ', $x)}">
+      <xsl:value-of select="."/>
+    </a>
   </xsl:template>
 
   <!-- 2026-10-06 : défauts de conversion des index (SMPA-AB-02 surtout), corrigés à l'affichage.
@@ -1117,46 +947,14 @@
          #NDPA-EG-03_0365|_1095|_1096|_1722|_1723          28  numeros hors du tome 3 (635 unites)
          #page195|#page197|#page204|#page209                7  identifiants inexistants
        XSLT 1.0 : pas de sequence, on teste par concat/contains. -->
-  <!-- 2026-10-07 : « voir » à plusieurs cibles (SMPA-AB-01 : 113, target="#a #b …", sans
-       @corresp). Le lien unique était cassé (« ?refId=#…_rs_1370 #…_rs_2504 ») et couvrait toute
-       la liste. Un lien par nom, vers LA cible dont la vedette porte ce nom ; s'il y a un doute
-       (homonymes : « Simon » → 7 entrées) ou aucune cible, le nom reste du texte. La page d'index de la cible (refId) est sa
-       liste, lue dans le tome (cartu-tome). -->
-  <xsl:template match="tei:ref[@type = 'see'][normalize-space(@target)][contains(normalize-space(@target), ' ') or not(@corresp)][exists($cartu-tome)]" priority="31" version="3.0" xmlns:cartu="urn:cartu" exclude-result-prefixes="cartu">
-    <xsl:variable name="cibles" select="for $t in tokenize(normalize-space(@target), ' ') return id(substring-after($t, '#'), $cartu-tome)"/>
-    <xsl:variable name="texte" select="normalize-space(string(.))"/>
-    <xsl:variable name="voir" select="if (matches($texte, '^[Vv]oir( aussi)?')) then replace($texte, '^([Vv]oir( aussi)?).*$', '$1', 's') else ''"/>
-    <xsl:variable name="noms" select="tokenize(replace(substring($texte, string-length($voir) + 1), '^[\s:]+|[\s.]+$', ''), '\s*,\s*')[. != '']"/>
-    <xsl:variable name="sc" select="exists(.//tei:hi[@rend = 'sc'])"/>
-    <xsl:if test="$voir != ''">
-      <i><xsl:value-of select="$voir"/></i>
-      <xsl:text> </xsl:text>
-    </xsl:if>
-    <xsl:for-each select="$noms">
-      <xsl:variable name="nom" select="."/>
-      <!-- premier mot entier du nom (« saint-denis », pas « saint » : Saint-Denis et Saint-Laurent
-           dans le même renvoi se confondraient) -->
-      <xsl:variable name="cle" select="cartu:plat(tokenize($nom, '[\s(,]+')[. != ''][1])"/>
-      <xsl:variable name="cle-rx" select="replace($cle, '([.\[\]()*+?^$|\\{}])', '\\$1')"/>
-      <xsl:variable name="candidates" select="$cibles[matches(normalize-space(cartu:plat(string((tei:rs, .)[1]))), concat('^', $cle-rx, '([^\p{L}-]|$)'))]"/>
-      <!-- une seule cible porte ce nom : lien ; plusieurs (homonymes) ou aucune : texte -->
-      <xsl:variable name="cible" select="if (count($candidates) = 1) then $candidates else ()"/>
-      <xsl:if test="position() gt 1"><xsl:text>, </xsl:text></xsl:if>
-      <xsl:choose>
-        <xsl:when test="$cible and $cle != ''">
-          <!-- 2026-10-08 : la liste de LETTRE (la plus haute), pas une sous-liste rangée dans une entrée
-               (SMPA-AB-01 : « IV. Personnel de l'Abbaye » dans l'entrée Saint-Magloire), qui n'est pas une page -->
-          <xsl:variable name="liste" select="if ($resource = $cartu-listes-hors-nav) then cartu:unite-de($cible) else ($cible/ancestor::*[contains(@xml:id, '_liste')][not(ancestor::tei:item)])[last()]/@xml:id"/>
-          <a href="{concat($document-base, $resource, '?refId=', $liste, '#', $cible/@xml:id)}">
-            <xsl:choose>
-              <xsl:when test="$sc"><span class="sc"><xsl:value-of select="$nom"/></span></xsl:when>
-              <xsl:otherwise><xsl:value-of select="$nom"/></xsl:otherwise>
-            </xsl:choose>
-          </a>
-        </xsl:when>
-        <xsl:otherwise><xsl:value-of select="$nom"/></xsl:otherwise>
-      </xsl:choose>
-    </xsl:for-each>
+  <!-- « voir » collé au nom qui le suit dans le TEI : une espace entre les deux -->
+  <xsl:template match="tei:item//tei:hi[@rend = 'i'][matches(normalize-space(.), '^[Vv]oir( aussi)?$')][following-sibling::node()[1][self::*]]" priority="20">
+    <xsl:next-match/>
+    <xsl:text> </xsl:text>
+  </xsl:template>
+  <!-- « voir » à plusieurs cibles (homonymes) ou sans page de lettre (@corresp) : texte sans lien. -->
+  <xsl:template match="tei:ref[@type = 'see'][normalize-space(@target)][contains(normalize-space(@target), ' ') or not(@corresp)]" priority="26">
+    <xsl:apply-templates/>
   </xsl:template>
 
   <!-- 2026-10-07 : index de NDPA-EG-04 (cartulaire de Notre-Dame de Paris) : il renvoie aux
@@ -1190,66 +988,22 @@
     <xsl:apply-templates/>
   </xsl:template>
 
-  <!-- 2026-10-08 (chantier liens) : résolution des cibles internes ref/@target, sans appel à l'API
-       (le TEI complet du cartulaire est lu par edt:compagnon, cartulaires-edition.xsl).
-       - Ancre de page (tei:pb, ex. HDPAR-HD_censier_p483, SMPA-EG_censier_p236_c81_6) : une page n'est
-         pas une unité de navigation. Le lien va à l'unité qui contient la page, puis #ancre (la page est
-         rendue avec cet id).
-       - Cible numérique sans « # » (INDEX-LIEUX, INDEX-PERSONNES : 190 cas) : pas de lien, le texte reste.
-         (2026-10-09 : NDMT-AB porte désormais ses cibles vérifiées dans le TEI ; plus de calcul page → acte.)
-       Résultat : () = non résolu (le lien existant est gardé) ; '' = pas de lien ; sinon l'adresse. -->
-  <!-- 2026-10-20 : vide, les lettres de NDMT et STEP sont désormais des unités (liste de lettre = page, cas général) -->
-  <xsl:variable name="cartu-listes-hors-nav" select="()" as="xs:string*"/>
-  <!-- 2026-10-20 : index passés à une page par lettre dont le renvoi « voir » ne nomme pas la lettre (@corresp = la
-       division, NDRC) : la lettre est lue dans le TEI complet, autour de la cible. -->
-  <xsl:variable name="cartu-renvoi-lettre" select="('NDRC-AB', 'NDPR-AB', 'NDMT-AB', 'STEP-AB')" as="xs:string*"/>
-  <xsl:function name="cartu:unite-de" as="xs:string?" version="3.0" xmlns:cartu="urn:cartu">
-    <xsl:param name="e" as="element()?"/>
-    <!-- unité = l'ancêtre-ou-soi le plus proche qui est un texte, une division ou un groupe porteur d'@xml:id -->
-    <!-- 2026-11-12 : dans un censier (une seule page), l'unité est le groupe du censier, pas l'article -->
-    <xsl:sequence select="($e/ancestor-or-self::tei:group[contains(@xml:id, 'censier')][1]/@xml:id/string(),
-        $e/ancestor-or-self::*[self::tei:text or self::tei:div or self::tei:group][@xml:id][1]/@xml:id/string())[1]"/>
-  </xsl:function>
-  <xsl:function name="cartu:cible-tei" as="element()?" version="3.0" xmlns:cartu="urn:cartu">
-    <xsl:param name="id" as="xs:string"/>
-    <xsl:sequence select="if ($resource = '' or $id = '') then () else (for $d in edt:compagnon() return id($id, $d))[1]"/>
-  </xsl:function>
-  <!-- 2026-10-28 : ressource d'une cible « #HDPAR-HD_censier_p484 » (index communs : la page mêle tous les
-       cartulaires, $resource ne vaut que pour le premier identifiant de la page) ; son TEI complet. -->
+  <!-- Cible interne qui n'est pas une page du site (ancre de page, article de censier) : @corresp nomme la page qui la
+       contient. Résultat : () = lien par défaut vers la cible ; '' = pas de lien ; sinon l'adresse. -->
+  <!-- ressource d'un identifiant : « NDPA-EG-03_0219 » → NDPA-EG ; sinon la ressource servie -->
   <xsl:function name="cartu:res-de" as="xs:string" version="3.0" xmlns:cartu="urn:cartu">
     <xsl:param name="id" as="xs:string"/>
-    <!-- 2026-11-11 : « #NDPA-EG-03_0219 » → NDPA-EG (la ressource fusionnée ; le tome reste dans l'identifiant de la cible) -->
     <xsl:sequence select="if (matches($id, '^[A-Z]{4,5}-[A-Z]{2}(-\d+)?_')) then replace($id, '^([A-Z]{4,5}-[A-Z]{2})(-\d+)?_.*$', '$1') else $resource"/>
-  </xsl:function>
-  <xsl:function name="cartu:cible-tei-de" as="element()?" version="3.0" xmlns:cartu="urn:cartu">
-    <xsl:param name="res" as="xs:string"/>
-    <xsl:param name="id" as="xs:string"/>
-    <xsl:variable name="base" select="replace($res, '-\d+$', '')"/>
-    <xsl:variable name="cands" select="(resolve-uri(concat($res, '.xml'), static-base-uri()), map:get($cartu-fichiers-tei, $res),
-        for $u in (concat('compagnons/', $res, '.xml'), concat('compagnons/', $base, '/', $res, '.xml'),
-        concat('../data/', $res, '.xml'), concat('../data/', $base, '/', $res, '.xml')) return resolve-uri($u, static-base-uri()))"/>
-    <xsl:sequence select="if ($res = '' or $id = '') then () else (for $u in $cands[doc-available(.)][1] return id($id, document($u)))[1]"/>
   </xsl:function>
   <xsl:function name="cartu:href-cible" as="xs:string?" version="3.0" xmlns:cartu="urn:cartu">
     <xsl:param name="r" as="element()"/>
     <xsl:variable name="cible" select="normalize-space(string($r/@target))"/>
+    <xsl:variable name="unite" select="normalize-space(string($r/@corresp))"/>
     <xsl:choose>
-      <xsl:when test="starts-with($cible, '#') and cartu:res-de(substring($cible, 2)) != ''">
-        <xsl:variable name="res" select="cartu:res-de(substring($cible, 2))"/>
-        <xsl:variable name="el" select="cartu:cible-tei-de($res, substring($cible, 2))"/>
-        <xsl:variable name="unite" select="cartu:unite-de($el)"/>
-        <!-- 2026-10-29 : renvoi au censier qui vise l'article (@n = page, ex. SMPA-EG « 206 » -> SMPA-EG_censier_0041,
-             article des p. 205-206) : ancre sur la page @n dans l'article, sinon on arrivait sur sa première page. -->
-        <xsl:variable name="page" select="if ($r/@type = 'censier' and $el[self::tei:text or self::tei:div]) then ($el//tei:pb[normalize-space(@n) = normalize-space($r/@n)][@xml:id])[1] else ()"/>
-        <!-- 2026-11-12 : article d'un censier (page unique du groupe) : page du censier, puis ancre de la page ou de l'article -->
-        <!-- 2026-11-14 (retours d'Olivier Canteaut du 13/11) : censiers en texte continu ; l'ancien article est une
-             section (div) du texte, et un repère de page répété une ancre (anchor) : même page du groupe, ancre
-             de la page visée dans la section si elle s'y trouve, sinon de la section. -->
-        <xsl:variable name="article-censier" select="$el[self::tei:text or self::tei:div][ancestor::tei:group[contains(@xml:id, 'censier')]]"/>
-        <xsl:sequence select="if ($el[self::tei:pb or self::tei:anchor] and exists($unite)) then concat($document-base, $res, '?refId=', $unite, '#', $el/@xml:id)
-            else if (exists($article-censier)) then concat($document-base, $res, '?refId=', $unite, '#', ($page/@xml:id, $article-censier/@xml:id)[1])
-            else if (exists($page)) then concat($document-base, $res, '?refId=', $el/@xml:id, '#', $page/@xml:id) else ()"/>
+      <xsl:when test="starts-with($cible, '#') and starts-with($unite, '#')">
+        <xsl:sequence select="concat($document-base, cartu:res-de(substring($cible, 2)), '?refId=', substring($unite, 2), $cible)"/>
       </xsl:when>
+      <xsl:when test="starts-with($cible, '#')"/>
       <xsl:when test="$resource = ''"/>
       <xsl:when test="matches($cible, '^\d+$')">
         <xsl:sequence select="''"/>
@@ -1287,12 +1041,7 @@
        <!-- 2026-10-08 : index sur une seule page (index-complet) : le renvoi vise la page de
             l'index, sur l'entrée, et non plus la page de la lettre (la redirection du front
             perdait l'ancre de l'entrée et arrivait en tête de lettre). -->
-       <!-- 2026-10-08 (chantier liens) : NDMT-AB, STEP-AB : les listes de lettres ne sont pas des unités ;
-            l'unité qui contient la cible (division de back) remplace le corresp. -->
-       <xsl:variable name="unite-hors-nav" select="if ($resource = $cartu-listes-hors-nav) then cartu:unite-de(cartu:cible-tei(substring-after(normalize-space($target), '#')))
-           else if ($resource = $cartu-renvoi-lettre) then (cartu:cible-tei(substring-after(normalize-space($target), '#'))/ancestor::*[contains(@xml:id, '_liste')][not(ancestor::tei:item)])[last()]/@xml:id/string()
-           else ()"/>
-       <xsl:variable name="refId" select="if ($idDoc = $cartu-renvoi-res) then $cartu-index-unite[index-of($cartu-renvoi-res, $idDoc)[1]] else if (exists($unite-hors-nav)) then $unite-hors-nav else translate(./@corresp, '#', '')"/>
+       <xsl:variable name="refId" select="if ($idDoc = $cartu-renvoi-res) then $cartu-index-unite[index-of($cartu-renvoi-res, $idDoc)[1]] else translate(./@corresp, '#', '')"/>
        <xsl:variable name="url" select="concat($document-base, $idDoc, '?refId=', $refId, $target)"/>
       
        <a href="{$url}">
@@ -1800,16 +1549,6 @@
   </xsl:template>
 
 
-  <!-- 2026-10-08 : TEI COMPLET du cartulaire servi. Localement, compagnons/ est une jonction vers
-       cartulaires-todo\data (sous-dossiers MAUB-AB, NDPA-EG, SCCO-AB, SMPA-AB) ; dans le dépôt publié,
-       ../data/. Pas d'appel à l'API (interblocage de BaseX). -->
-  <xsl:function version="3.0" name="edt:compagnon" as="document-node()?">
-    <xsl:variable name="base" select="replace($resource, '-\d+$', '')"/>
-    <xsl:variable name="cands" select="(resolve-uri(concat($resource, '.xml'), static-base-uri()), map:get($cartu-fichiers-tei, $resource),
-        for $u in (concat('compagnons/', $resource, '.xml'), concat('compagnons/', $base, '/', $resource, '.xml'),
-        concat('../data/', $resource, '.xml'), concat('../data/', $base, '/', $resource, '.xml')) return resolve-uri($u, static-base-uri()))"/>
-    <xsl:sequence select="if ($resource = '') then () else (for $u in $cands[doc-available(.)][1] return document($u))"/>
-  </xsl:function>
   <!-- clé de comparaison d'un titre : sans casse, accents, espaces ni ponctuation (le disque peut avoir
        des titres recassés pas encore réingérés : « LIBER NONUS.LITTERÆ » = « Liber nonus. Litteræ ») -->
 
