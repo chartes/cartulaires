@@ -27,7 +27,8 @@
   <!-- 2026-10-28 : tableau triable et filtrable (table des actes du Cartulaire blanc) -->
   <xsl:import href="tableau-filtrable.xsl"/>
 
-  <xsl:variable name="elec-base" select="'/elec'"/>
+  <!-- Racine relative depuis /<projet>/document/<ressource> (fonctionne sous /elec/ comme en local). -->
+  <xsl:variable name="elec-base" select="'../..'"/>
 
   <xsl:variable name="sd-fichiers" select="$elec-base"/>
 
@@ -266,14 +267,11 @@
           <xsl:otherwise>
             <span class="noteback-orphan">
           <xsl:choose>
-            <xsl:when test="key('sd-ref-by-target', @xml:id)[1]/@n">
-              <xsl:value-of select="key('sd-ref-by-target', @xml:id)[1]/@n"/>
-            </xsl:when>
             <xsl:when test="contains(@xml:id, '-n-')">
               <xsl:value-of select="substring-after(@xml:id, '-n-')"/>
             </xsl:when>
             <xsl:otherwise>
-              <xsl:number count="tei:div[@type = 'notes' or @type = 'footnotes']//tei:note[@xml:id]" level="any" from="/"/>
+              <xsl:number count="tei:div[@type = 'notes']//tei:note[@xml:id]" level="any" from="/"/>
             </xsl:otherwise>
           </xsl:choose>
           <xsl:text>. </xsl:text>
@@ -578,21 +576,6 @@
     <h3 class="sd-legacy-h3"><xsl:apply-templates/></h3>
   </xsl:template>
 
-  <!-- Rôle : « Retour au début » : paragraphe normal, ou sans alinéa selon ce qui précède. -->
-  <xsl:template match="tei:trailer[@type = 'retour-debut']" priority="12">
-    <xsl:variable name="prev" select="preceding-sibling::*[not(self::tei:pb)][1]"/>
-    <p>
-      <xsl:attribute name="class">
-        <xsl:choose>
-          <xsl:when test="contains('-–—', substring(normalize-space($prev), 1, 1))">p</xsl:when>
-          <xsl:when test="local-name($prev) = 'p' and translate($prev, '*∾  ', '') != ''">p</xsl:when>
-          <xsl:otherwise>p noindent</xsl:otherwise>
-        </xsl:choose>
-      </xsl:attribute>
-      <xsl:apply-templates/>
-    </p>
-  </xsl:template>
-
   <!-- Rôle : Bloc de recherche : texte et lien vers la recherche plein texte de l'application. -->
   <xsl:template match="tei:div[@type='search']" priority="30">
     <section class="sd-search" id="sd-search">
@@ -671,7 +654,6 @@
     <!-- 2026-11-12 : pages « Images du Cartulaire blanc » (une par tome) : la page quand un chapitre la cite,
          sinon le numéro de la vue dans le nom du fichier des Archives nationales (0231R). -->
     <xsl:variable name="galerie" select="exists(ancestor-or-self::tei:div[starts-with(@xml:id, 'sd-les-images--images-cb--')])"/>
-    <xsl:variable name="vue" select="replace($fichier, '^.*_(\d+[RV])_L\.jpg$', '$1')"/>
     <xsl:variable name="libelle">
       <xsl:if test="$galerie">
         <xsl:choose>
@@ -791,20 +773,6 @@
   <xsl:template match="tei:div[@type = 'index'][starts-with(@xml:id, 'sd-index-auteurs-')]"
                 mode="li" priority="16"/>
 
-  <!-- Rôle : Pages « Parcourir » (Cartulaire blanc, Inventaire) : article.sd-page-parcourir. -->
-  <xsl:template match="tei:div[@type = 'page']
-                              [@xml:id = 'sd-les-textes--cartulaire-blanc--parcourir'
-                               or @xml:id = 'sd-les-textes--inventaire--parcourir']"
-                priority="16">
-    <article class="sd-static-page sd-page-parcourir" id="{@xml:id}">
-      <xsl:if test="@corresp">
-        <xsl:attribute name="data-legacy-source"><xsl:value-of select="@corresp"/></xsl:attribute>
-      </xsl:if>
-      <h1 class="sd-page-title"><xsl:value-of select="tei:head[1]"/></h1>
-      <xsl:apply-templates select="node()[not(self::tei:head[1])]"/>
-    </article>
-  </xsl:template>
-
   <!-- ==== 4. MÉCANISMES COMMUNS : tableau filtrable (tf-*), liens vers l'ancien site (D5), liens internes entre fragments ==== -->
 
   <!-- Rôle : sommaire des images du Cartulaire blanc. Chaque entrée mène vers son
@@ -895,30 +863,6 @@
       <img class="sd-folio-img" loading="lazy" src="{$sd-images}{$serie}/{$fichier}"
            alt="{if ($libelle != '') then $libelle else $fichier}"/>
     </details>
-  </xsl:template>
-
-  <!-- Rôle : Renvoi à la visionneuse de l'ancien site sans page précise : texte avec infobulle (pas d'équivalent ici). -->
-  <xsl:template match="tei:ref[contains(@target, 'images/cartulaireblanc/') or contains(@target, 'images/inventaire/')]
-                              [contains(@target, '/voir.html')][not(contains(@target, 'ns='))]"
-                priority="15">
-    <xsl:variable name="serie" select="substring-before(substring-after(@target, 'images/'), '/voir.html')"/>
-    <xsl:variable name="n" select="normalize-space(@n)"/>
-    <span class="sd-visionneuse-absente">
-      <xsl:attribute name="title">
-        <xsl:choose>
-          <xsl:when test="$n &gt; 0">
-            <xsl:text>La visionneuse de l'ancien site n'a pas d'équivalent ici. Sur cette série, </xsl:text>
-            <xsl:value-of select="$n"/>
-            <xsl:text> pages sont conservées en local : elles se déplient depuis les renvois du corpus qui les désignent.</xsl:text>
-          </xsl:when>
-          <xsl:otherwise>
-            <xsl:text>La visionneuse de l'ancien site n'a pas d'équivalent ici : aucune image de cette série n'a été rapatriée.</xsl:text>
-          </xsl:otherwise>
-        </xsl:choose>
-      </xsl:attribute>
-      <xsl:apply-templates/>
-      <xsl:if test="not(node())"><xsl:value-of select="$serie"/></xsl:if>
-    </span>
   </xsl:template>
 
   <!-- Rôle : « acte(s) Beaurain 12 » dans le texte : le numéro devient un lien vers l'acte. -->
@@ -1312,8 +1256,7 @@
     </a>
   </xsl:template>
 
-  <!-- 2026-11-24 : modèles de la feuille du projet saint-denis nécessaires aux pages du site (parties, blocs en ligne,
-       adresse de l'ancien site) et à la page des images de l'Inventaire, depuis que ces pages sont servies ici. -->
+  <!-- Pages du site et images de l'Inventaire : parties (Actes du haut Moyen Âge), blocs en ligne. -->
   <xsl:template match="tei:div[@type='part']" priority="12">
     <section class="sd-part">
       <xsl:if test="@xml:id">
@@ -1326,10 +1269,6 @@
 
   <xsl:template match="tei:ab[@type = 'legacy-inline']" priority="12">
     <xsl:apply-templates/>
-  </xsl:template>
-
-  <xsl:template match="tei:idno[not(@type = 'URI' and ../tei:title)][normalize-space(.) = 'http://saint-denis.enc.sorbonne.fr/']" priority="14">
-    <a class="idno d5-local" href="../../cartulaires/"><xsl:apply-templates/></a>
   </xsl:template>
 
   <xsl:template match="tei:ref[contains(@target, 'images/inventaire/tome')][contains(@target, '/voir.html')][not(contains(@target, 'ns='))]"

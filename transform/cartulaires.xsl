@@ -7,12 +7,8 @@
   xmlns:xs="http://www.w3.org/2001/XMLSchema"
   xmlns:edt="urn:cartu-edition"
   xmlns:cartu="urn:cartu"
-  xmlns:map="http://www.w3.org/2005/xpath-functions/map"
-  xmlns:tf="urn:elec:tableau-filtrable"
   xmlns:chr="urn:cartu-tableaux"
-  xmlns:cartu-app="urn:cartu-appendice"
-  xmlns:h="http://www.w3.org/1999/xhtml"
-  exclude-result-prefixes="tei dts xs edt cartu tf chr cartu-app h map"
+  exclude-result-prefixes="tei dts xs edt cartu chr"
 >
   <!-- Cartulaires — feuille en blocs (2026-10-19), comme les autres corpus :
        0. déclarations ; 1. historique ÉLEC ; 2. blocs hteiml génériques (enveloppe dts:wrapper,
@@ -24,10 +20,7 @@
   <!-- ==== 0. DÉCLARATIONS : imports, modules, paramètres, sortie ==== -->
 
   <xsl:import href="../../renderers/hteiml/xsl/tei2html.xsl"/>
-  <!-- Modules communs à tous les corpus (copies à côté de cette feuille) : tableaux triables et
-       filtrables (classes tf-*, comportement dans le JS générique de l'ÉLEC) et bibliographies
-       (listBibl). La page de titre est servie à part (teiHeader2html.xsl). -->
-  <xsl:import href="tableau-filtrable.xsl"/>
+  <!-- Module commun de bibliographie (listBibl). La page de titre est servie à part (teiHeader2html.xsl). -->
   <xsl:import href="bibliographie.xsl"/>
   <!-- 2026-09-21 : identifiant de la ressource servie. dots/webapp/restxq/routes.xqm l. 273 le
        passe deja a la feuille : xslt:transform($result, doc($style),
@@ -39,14 +32,8 @@
        fichiers CSV). Par défaut, le code de la ressource est lu sur les identifiants du document servi,
        qui commencent tous par lui (« SMPA-EG_0001 », « SMPA-AB-01_front_0003 »). -->
   <!-- 2026-11-11 : cartulaires en tomes fusionnés (MAUB-AB, NDPA-EG, SCCO-AB, SMPA-AB) : une seule ressource par
-       cartulaire. Le suffixe de tome (« -01 ») n'est plus retiré de l'identifiant de ressource : il devient
-       cartu-volume (ci-dessous). « SMPA-AB-01_0001 » donne donc « SMPA-AB », comme « SMPA-EG_0001 ». -->
+       cartulaire : « SMPA-AB-01_0001 » donne donc « SMPA-AB », comme « SMPA-EG_0001 ». -->
   <xsl:param name="resource" select="(for $i in (//@xml:id)[matches(., '^[A-Z]{4,5}-[A-Z]{2}(-\d+)?_')][1] return replace($i, '^([A-Z]{4,5}-[A-Z]{2})(-\d+)?_.*$', '$1'), '')[1]"/>
-  <!-- 2026-11-11 : tome courant (« SMPA-AB-01 », « NDPA-EG-03 ») lu sur le premier identifiant du document servi, quand
-       il porte un suffixe de tome ; '' pour un cartulaire sans tome (INDEX-LIEUX, SAPC-AB…). Sert à restreindre aux
-       notes et aux actes du tome les recherches qui, dans la ressource fusionnée, retrouveraient les numéros du tome voisin. -->
-  <!-- même premier identifiant que cartu:resource (une fragment peut citer un autre cartulaire plus loin : d'où ce choix) -->
-  <xsl:variable name="cartu-volume" select="(for $i in (//@xml:id)[matches(., '^[A-Z]{4,5}-[A-Z]{2}(-\d+)?_')][1] return if (matches($i, '^[A-Z]{4,5}-[A-Z]{2}-\d+_')) then replace($i, '^([A-Z]{4,5}-[A-Z]{2}-\d+)_.*$', '$1') else (), '')[1]"/>
   <!-- 2026-10-02 : début des liens internes. Le front dev est monté sous /elec/ : sans ce
        préfixe, les renvois de l'index et les liens vers les actes sortaient de l'application.
        La copie servie en local (dots-clean) remplace cette valeur par '/cartulaires/document/'. -->
@@ -76,13 +63,6 @@
         'source-node': .,
         'stylesheet-params': map { QName('', 'static_path'): $static_path } })?output"/>
   </xsl:template>
-  <!-- Diple relativement à ici pour CSS et js par défaut
-  <xsl:param name="dipleHref">
-    <xsl:value-of select="$xslBase"/>
-    <xsl:text>../../diple/</xsl:text>
-  </xsl:param>
-  -->
-
   <!-- ==== 1. HISTORIQUE : feuille de l'ÉLEC ==== -->
 
   <xsl:template match="tei:unclear[not(node())]" priority="5">
@@ -90,12 +70,6 @@
   </xsl:template>
   <!-- ne pas sortir le back qui ne doit contenir que des index -->
   <xsl:template match="/tei:TEI/tei:text/tei:back"/>
-  <!-- lien vers un dictionnaire -->
-  <xsl:template match="@xml:lang[.='fro']">
-    <!-- à corriger
-    <xsl:attribute name="ondblclick">if (window.Win) Win.dmf()</xsl:attribute>
-    -->
-  </xsl:template>
 
   <xsl:template match="//tei:front/tei:div[@type='dissertation']">
     <section class="div dissertation level2">
@@ -660,8 +634,6 @@
        index-complet, et cette unité (même ordre). Ailleurs le renvoi garde sa cible : soit la page
        est déjà entière (STEP, NDRC, NDPR, NDMT), soit le front redirige la lettre vers sa page
        d'index (SGGO, deux index). -->
-  <xsl:variable name="cartu-renvoi-res" select="()" as="xs:string*"/>  <!-- 2026-10-19 : vide, les renvois visent leur lettre (@corresp) -->
-  <xsl:variable name="cartu-index-unite" select="()" as="xs:string*"/>
   <!-- 2026-10-28 (Maxime, SMPA-EG_index : « l'index des noms, faut pas charger tout, juste la toc de dots-vue
        avec a b c d s'il y a pas de texte et pas d'autres index ; pour l'intégralité des cartulaires ») : une
        lettre qui est une unité citable (list d'index avec head et xml:id) ne s'affiche que sur SA page, où elle
@@ -1041,7 +1013,7 @@
        <!-- 2026-10-08 : index sur une seule page (index-complet) : le renvoi vise la page de
             l'index, sur l'entrée, et non plus la page de la lettre (la redirection du front
             perdait l'ancre de l'entrée et arrivait en tête de lettre). -->
-       <xsl:variable name="refId" select="if ($idDoc = $cartu-renvoi-res) then $cartu-index-unite[index-of($cartu-renvoi-res, $idDoc)[1]] else translate(./@corresp, '#', '')"/>
+       <xsl:variable name="refId" select="translate(./@corresp, '#', '')"/>
        <xsl:variable name="url" select="concat($document-base, $idDoc, '?refId=', $refId, $target)"/>
       
        <a href="{$url}">
@@ -1125,22 +1097,6 @@
     </xsl:choose>
   </xsl:template>
 
-  <xsl:template name="cartulaires-image-source">
-    <xsl:param name="source"/>
-    <xsl:param name="image"/>
-    <xsl:variable name="afterIiif" select="substring-after($image, '/iiif/')"/>
-    <xsl:variable name="afterDoi" select="substring-after($afterIiif, '/')"/>
-    <xsl:variable name="afterNakalaId" select="substring-after($afterDoi, '/')"/>
-    <xsl:variable name="imageHash" select="substring-before($afterNakalaId, '/')"/>
-    <xsl:choose>
-      <xsl:when test="$source != '' and contains($source, '#')"><xsl:value-of select="$source"/></xsl:when>
-      <xsl:when test="$source != '' and (starts-with($source, 'http://api.nakala.fr/iiif/') or starts-with($source, 'https://api.nakala.fr/iiif/'))"><xsl:value-of select="$source"/></xsl:when>
-      <xsl:when test="$source != '' and $imageHash != ''"><xsl:value-of select="$source"/>#<xsl:value-of select="$imageHash"/></xsl:when>
-      <xsl:when test="$source != ''"><xsl:value-of select="$source"/></xsl:when>
-      <xsl:otherwise><xsl:value-of select="$image"/></xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
   <xsl:template name="cartulaires-manifest-url">
     <xsl:param name="witness" select="."/>
     <xsl:choose>
@@ -1170,14 +1126,6 @@
       <xsl:if test="not(contains(@facs, 'iiif'))">
         <xsl:attribute name="target">_blank</xsl:attribute>
         <xsl:attribute name="rel">noopener</xsl:attribute>
-      </xsl:if>
-      <xsl:if test="@source or @facs">
-        <xsl:attribute name="data-source">
-          <xsl:call-template name="cartulaires-image-source">
-            <xsl:with-param name="source" select="@source"/>
-            <xsl:with-param name="image" select="@facs"/>
-          </xsl:call-template>
-        </xsl:attribute>
       </xsl:if>
       <xsl:if test="@corresp or contains(@source, '/manifests/') or $witnessManifest != ''">
         <xsl:attribute name="data-manifest">
@@ -1230,12 +1178,6 @@
             <xsl:attribute name="id"><xsl:value-of select="$id"/></xsl:attribute>
           </xsl:if>
           <xsl:attribute name="href"><xsl:value-of select="$image"/></xsl:attribute>
-          <xsl:attribute name="data-source">
-            <xsl:call-template name="cartulaires-image-source">
-              <xsl:with-param name="source" select="$source"/>
-              <xsl:with-param name="image" select="$image"/>
-            </xsl:call-template>
-          </xsl:attribute>
           <xsl:if test="$witnessManifest != ''">
             <xsl:attribute name="data-manifest"><xsl:value-of select="$witnessManifest"/></xsl:attribute>
           </xsl:if>
@@ -1277,14 +1219,6 @@
       <xsl:variable name="libelle" select="if (contains(@source, 'archive.org/details/')) then 'Voir l''édition' else 'Voir le cartulaire'"/>
       <a class="pb facs witness-facs-link" title="{$libelle}" aria-label="{$libelle}">
         <xsl:attribute name="href"><xsl:value-of select="$firstFacs"/></xsl:attribute>
-        <xsl:if test="@source or $firstFacs != ''">
-          <xsl:attribute name="data-source">
-            <xsl:call-template name="cartulaires-image-source">
-              <xsl:with-param name="source" select="@source"/>
-              <xsl:with-param name="image" select="$firstFacs"/>
-            </xsl:call-template>
-          </xsl:attribute>
-        </xsl:if>
         <xsl:if test="$manifestUrl != ''">
           <xsl:attribute name="data-manifest"><xsl:value-of select="$manifestUrl"/></xsl:attribute>
         </xsl:if>
@@ -1360,12 +1294,6 @@
     <xsl:if test="../parent::dts:wrapper and not(../tei:pb[following-sibling::tei:front]) and not(.//tei:pb[normalize-space(@facs) = $image-debut]) and not((..//tei:pb)[1][normalize-space(@facs) = $image-debut]) and matches($page-debut, '^\d+$')" version="3.0">
       <xsl:variable name="image" select="substring-before(concat(normalize-space($temoin-page/@facs), ' '), ' ')"/>
       <a class="pb facs" href="{$image}">
-        <xsl:attribute name="data-source">
-          <xsl:call-template name="cartulaires-image-source">
-            <xsl:with-param name="source" select="$temoin-page/@source"/>
-            <xsl:with-param name="image" select="$image"/>
-          </xsl:call-template>
-        </xsl:attribute>
         <xsl:if test="$temoin-page/@corresp">
           <xsl:attribute name="data-manifest" select="$temoin-page/@corresp"/>
         </xsl:if>
@@ -1637,7 +1565,6 @@
        ================================================================================================== -->
   <xsl:template match="(tei:div[@type = 'appendice'] | *[local-name() = 'wrapper'][not(tei:teiHeader)][matches(normalize-space(tei:head[1]), '^appendice', 'i')])
       [tei:div][every $d in tei:div satisfies empty($d/*[not(self::tei:head or self::tei:p or self::tei:pb)])]" priority="27" version="3.0">
-    <xsl:variable name="articles" select="tei:div/tei:p[normalize-space()]"/>
     <section class="cartu-appendice">
       <xsl:if test="self::tei:div/@xml:id"><xsl:attribute name="id" select="@xml:id"/></xsl:if>
       <h1 class="head"><xsl:apply-templates select="tei:head[1]/node()[not(self::tei:pb)]"/></h1>

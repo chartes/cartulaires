@@ -6,52 +6,20 @@
   exclude-result-prefixes="tei">
   <!-- ==== 0. DÉCLARATIONS : imports, sortie, paramètres, variables, clés, fonctions ==== -->
 
-  <!-- Saint-Denis : surcharge de hteiml, reconstruite le 13/10/2026 en partant du rendu
-       hteiml nu.
-
-       Les actes du Cartulaire blanc reprennent le DOM du site historique (Pleade,
-       saint-denis.enc.sorbonne.fr) : h1.tei-doc-title, p.tei-docDate, div.tei-summary,
-       div.tei-tradition (p.tei-docs-orig / -cop / -edi, div.indiqué-ig), div.tei-comments,
-       div.tei-transcription, de sorte que la CSS de Pleade (theme/css/module-tei.css)
-       s'y applique.
-
-       Reprises telles quelles de la feuille précédente (rien n'est retiré) : appels et
-       corps des notes, apparat (leçon + appel, note en marge et en pied comme dans
-       dots-vue), renvois entre actes, vers l'Inventaire général, vers les pages du site,
-       vers le Du Cange, corrections de renvois faux (rueil, ully), images (folios,
-       illustrations), notices de l'Inventaire, index des auteurs d'actes, recherche.
-
-       Version 1.1 gardée : plusieurs tests comparent une chaîne à un nombre (mode de
-       compatibilité). -->
+  <!-- Inventaire général des chartes de Saint-Denis (ISD-vol1 à ISD-vol3) : surcharge de hteiml
+       appelée par cartulaires.xsl via transform(). Version 1.1 gardée pour la compatibilité de
+       comparaison chaîne/nombre héritée de hteiml. -->
   <xsl:import href="../../renderers/hteiml/xsl/tei2html.xsl"/>
 
-  <xsl:variable name="elec-base" select="'/elec'"/>
-
-  <xsl:variable name="sd-fichiers" select="$elec-base"/>
-
-  <!-- 2026-10-19 : les sept chapitres du Cartulaire blanc sont servis par le projet cartulaires,
-       l'Inventaire général (ISD-vol1-3) et les pages du site par le projet saint-denis. Liens
-       relatifs à /elec/<projet>/document/<ressource>, justes depuis l'un et l'autre projet. -->
+  <!-- Liens relatifs à /<projet>/document/<ressource> (marchent sous /elec/ comme en local). -->
   <xsl:variable name="sd-vers-chapitres" select="'../../cartulaires/document/'"/>
-  <!-- 2026-11-24 : les pages du site (saint-denis-site) sont elles aussi passées dans les cartulaires : le projet
-       saint-denis est vide. -->
   <xsl:variable name="sd-vers-sd" select="'../../cartulaires/document/'"/>
-  <!-- 2026-11-24 : l'Inventaire général (ISD-vol1-3, avec son introduction, ses images et son index des auteurs)
-       quitte le projet saint-denis pour la collection « Chartes médiévales de l'abbaye de Saint-Denis » des
-       cartulaires, à côté du Cartulaire blanc. -->
   <xsl:variable name="sd-vers-isd" select="'../../cartulaires/document/'"/>
-
-  <xsl:template match="tei:div[@type = 'ecarte'][@rend = 'hors-sommaire']" priority="30"/>
 
   <xsl:output indent="no"/>
 
-
   <xsl:variable name="sd-images" select="'../../images/saint-denis/'"/>
-
-
   <xsl:variable name="sd-chapitres" select="' beaurain dugny pierrefitte rueil saint-martin tremblay ully '"/>
-
-  <xsl:variable name="sd-renvois-corriges" select="' rueil-acte101=rueil-acte44 rueil-acte103=rueil-acte46 rueil-acte108=rueil-acte51 rueil-acte110=rueil-acte53 rueil-acte111=rueil-acte54 rueil-acte112=rueil-acte55 rueil-acte115=rueil-acte58 rueil-acte117=rueil-acte60 rueil-acte120=rueil-acte63 rueil-acte121=rueil-acte64 rueil-acte122=rueil-acte65 rueil-acte123=rueil-acte66 rueil-acte125=rueil-acte68 rueil-acte127=rueil-acte70 rueil-acte71=rueil-acte16a rueil-acte73=rueil-acte17 rueil-acte76=rueil-acte20 rueil-acte77=rueil-acte21 rueil-acte79=rueil-acte23 rueil-acte84=rueil-acte28a rueil-acte85=rueil-acte28b rueil-acte88=rueil-acte31 rueil-acte90=rueil-acte33 rueil-acte94=rueil-acte37 rueil-acte96=rueil-acte39 rueil-acte97=rueil-acte40 rueil-acte98=rueil-acte41 ully-acte140=ully-acte40 '"/>
 
   <!-- ==== 1. HISTORIQUE : surcharge reprise de la feuille de l'ÉLEC (rendu du texte de l'édition) ==== -->
 
@@ -142,53 +110,6 @@
       </xsl:if>
     </article>
   </xsl:template>
-
-  <xsl:template match="tei:div[@type='part']" priority="12">
-    <section class="sd-part">
-      <xsl:if test="@xml:id">
-        <xsl:attribute name="id"><xsl:value-of select="@xml:id"/></xsl:attribute>
-      </xsl:if>
-      <h1 class="head sd-part-title"><xsl:value-of select="tei:head[1]"/></h1>
-      <xsl:apply-templates select="node()[not(self::tei:head[1])]"/>
-    </section>
-  </xsl:template>
-
-  <xsl:template match="tei:div[@type='subpart']" priority="12">
-    <section class="sd-subpart">
-      <xsl:if test="@xml:id">
-        <xsl:attribute name="id"><xsl:value-of select="@xml:id"/></xsl:attribute>
-      </xsl:if>
-      <h2 class="head sd-subpart-title"><xsl:value-of select="tei:head[1]"/></h2>
-      <xsl:apply-templates select="node()[not(self::tei:head[1])]"/>
-    </section>
-  </xsl:template>
-
-  <xsl:template match="tei:div[@type='page']" priority="12">
-    <article class="sd-static-page">
-      <xsl:if test="@xml:id">
-        <xsl:attribute name="id"><xsl:value-of select="@xml:id"/></xsl:attribute>
-      </xsl:if>
-      <xsl:if test="@corresp">
-        <xsl:attribute name="data-legacy-source"><xsl:value-of select="@corresp"/></xsl:attribute>
-      </xsl:if>
-      <!-- titre de la page : déjà dans le sommaire de dots-vue, non répété ici -->
-      <xsl:apply-templates select="node()[not(self::tei:head[1])]"/>
-    </article>
-  </xsl:template>
-
-  <xsl:template match="tei:p[starts-with(@rend,'heading-h2')]" priority="12">
-    <xsl:element name="{if (generate-id(.) = generate-id(ancestor::tei:div[@type='page'][1]//tei:p[starts-with(@rend,'heading-h2')][1])) then 'h1' else 'h2'}">
-      <xsl:attribute name="class">head sd-legacy-h2</xsl:attribute>
-      <xsl:apply-templates/>
-    </xsl:element>
-  </xsl:template>
-
-
-  <xsl:template match="tei:ab[@type = 'legacy-inline']" priority="12">
-    <xsl:apply-templates/>
-  </xsl:template>
-
-
 
   <xsl:template match="tei:div[@type = 'notice']" priority="14">
     <article class="isd-notice" id="{@xml:id}" data-pdf="">
@@ -533,7 +454,6 @@
     </xsl:choose>
   </xsl:template>
 
-  <xsl:template match="tei:div[@type = 'section']/tei:p[@rend = 'Numéros des notices']" priority="15"/>
   <!-- 2026-11-16 : la « Note de l'éditeur » d'une période (label puis p[@rend='note-editeur']) est un paragraphe, pas un
        champ : sans cela le modèle suivant affichait « note-editeur : » devant le texte (vu dans le PDF de la période). -->
   <xsl:template match="tei:div[@type = 'section']/tei:p[@rend = ('note-editeur', 'note-inventaire')]" priority="15">
@@ -572,10 +492,6 @@
   <!-- Les rubriques d'une notice ne sont pas des entrées du sommaire : la notice y reste une feuille. -->
   <xsl:template match="tei:div[@type = 'notice']" mode="li" priority="20">
     <li><xsl:call-template name="a"/></li>
-  </xsl:template>
-
-  <xsl:template match="tei:graphic[starts-with(@url, 'legacy-source/assets/')]" priority="12">
-    <img class="sd-graphic" loading="lazy" src="{$sd-images}assets/{substring-after(@url, 'legacy-source/assets/')}" alt="{normalize-space(@n)}"/>
   </xsl:template>
 
   <!-- Rôle (25/11) : saut de page de l'Inventaire général dont l'image est sur Nakala (@facs IIIF, @corresp = manifeste
@@ -640,65 +556,7 @@
 
 
 
-  <!-- 2026-11-02 : l'index des auteurs d'actes de l'Inventaire est une page à part entière (div
-       index sœur de « Édition électronique »), une page par initiale (list[@type='index'] = unité
-       citable `section` du refsDecl). Les initiales sont dans le sommaire de dots-vue, pas dans la
-       page : la page de l'index porte son chapeau puis les listes de chaque initiale (dots-vue ne charge pas un niveau section
-       imbriqué dans une section comme page à part : il le cherche dans la page parente). -->
-  <xsl:template match="tei:div[@type = 'index'][starts-with(@xml:id, 'sd-index-auteurs-')]"
-                priority="16">
-    <section class="sd-index-auteurs" id="{@xml:id}">
-      <p class="sd-index-auteurs-chapeau">
-        <xsl:value-of select="count(tei:list/tei:item)"/>
-        <xsl:text> termes, </xsl:text>
-        <xsl:value-of select="count(tei:list/tei:item/tei:ptr)"/>
-        <xsl:text> renvois. Index reconstitué depuis le texte encodé, en parité avec l’index publié par le site d’origine.</xsl:text>
-      </p>
-      <xsl:apply-templates select="tei:list"/>
-    </section>
-  </xsl:template>
-
-  <xsl:template match="tei:list[@type = 'index'][starts-with(@xml:id, 'sd-index-auteurs-')]"
-                priority="16">
-    <div class="sd-index-groupe" id="{@xml:id}">
-      <h2 class="head sd-index-initiale"><xsl:value-of select="tei:head[1]"/></h2>
-      <ul class="sd-index-termes">
-        <xsl:for-each select="tei:item">
-          <li class="sd-index-terme">
-            <details class="sd-index-details">
-              <summary class="sd-index-sommaire">
-                <span class="sd-index-libelle"><xsl:value-of select="tei:term"/></span>
-                <span class="sd-index-nb"><xsl:value-of select="@n"/></span>
-              </summary>
-              <div class="sd-index-renvois">
-                <xsl:for-each select="tei:ptr">
-                  <xsl:call-template name="sd-index-renvoi"/>
-                </xsl:for-each>
-              </div>
-            </details>
-          </li>
-        </xsl:for-each>
-      </ul>
-    </div>
-  </xsl:template>
-
-  <xsl:template match="tei:div[@type = 'index'][starts-with(@xml:id, 'sd-index-auteurs-')]"
-                mode="li" priority="16"/>
-
-  <xsl:template match="tei:div[@type = 'page']
-                              [@xml:id = 'sd-les-textes--cartulaire-blanc--parcourir'
-                               or @xml:id = 'sd-les-textes--inventaire--parcourir']"
-                priority="16">
-    <article class="sd-static-page sd-page-parcourir" id="{@xml:id}">
-      <xsl:if test="@corresp">
-        <xsl:attribute name="data-legacy-source"><xsl:value-of select="@corresp"/></xsl:attribute>
-      </xsl:if>
-      <!-- titre de la page : déjà dans le sommaire de dots-vue, non répété ici -->
-      <xsl:apply-templates select="node()[not(self::tei:head[1])]"/>
-    </article>
-  </xsl:template>
-
-  <!-- ==== 4. MÉCANISMES COMMUNS : tableau filtrable (tf-*), liens vers l'ancien site (D5), liens internes entre fragments ==== -->
+  <!-- ==== 4. MÉCANISMES COMMUNS : liens internes entre fragments et images ==== -->
 
 
   <xsl:template match="tei:ref[contains(@target, 'images/cartulaireblanc/') or contains(@target, 'images/inventaire/')][contains(@target, 'ns=')]" priority="13">
@@ -749,76 +607,6 @@
     <a class="lien-archives-nationales" href="{@target}" target="_blank" rel="noopener" title="Voir aux Archives nationales"><xsl:apply-templates/></a>
   </xsl:template>
 
-  <!-- Visionneuse de série de l'ancien site (…/images/inventaire/tomeN/voir.html, …/images/cartulaireblanc/…/voir.html) :
-       lien vers l'édition correspondante dans dots-vue (les images s'y déplient depuis les renvois). -->
-  <xsl:template match="tei:ref[contains(@target, 'images/inventaire/tome')][contains(@target, '/voir.html')][not(contains(@target, 'ns='))]"
-                priority="16">
-    <a class="sd-internal sd-site-page"
-       href="{$sd-vers-isd}ISD-vol{substring(substring-before(substring-after(@target, 'images/inventaire/tome'), '/voir.html'), 1, 1)}">
-      <xsl:apply-templates/>
-    </a>
-  </xsl:template>
-
-  <xsl:template match="tei:ref[contains(@target, 'enc.sorbonne.fr')][ends-with(lower-case(@target), '.zip')]"
-                priority="16">
-    <a class="sd-telechargement"
-       href="../../images/saint-denis/telechargements/{tokenize(@target, '/')[last()]}"
-       target="_blank" rel="noopener">
-      <xsl:apply-templates/>
-    </a>
-  </xsl:template>
-
-  <xsl:template match="tei:ref[contains(@target, 'enc.sorbonne.fr')][contains(@target, 'recherche-avancee.html')]"
-                priority="16">
-    <a class="sd-recherche-locale" href="../search" title="Recherche dans la collection Saint-Denis.">
-      <xsl:apply-templates/>
-    </a>
-  </xsl:template>
-
-  <xsl:template
-      match="tei:ref[starts-with(@target, '#')][contains(@target, '-acte')][not(@type='note')]"
-      priority="12">
-    <xsl:variable name="id0" select="substring-after(@target, '#')"/>
-    <xsl:variable name="id">
-      <xsl:choose>
-        <xsl:when test="contains($sd-renvois-corriges, concat(' ', $id0, '='))">
-          <xsl:value-of select="substring-before(substring-after($sd-renvois-corriges, concat(' ', $id0, '=')), ' ')"/>
-        </xsl:when>
-        <xsl:otherwise><xsl:value-of select="$id0"/></xsl:otherwise>
-      </xsl:choose>
-    </xsl:variable>
-    <xsl:variable name="chap" select="substring-before($id, '-acte')"/>
-    <xsl:variable name="num" select="substring-after($id, '-acte')"/>
-    <xsl:choose>
-      <xsl:when test="
-        contains($sd-chapitres, concat(' ', $chap, ' '))
-        and $num != ''
-        and translate(substring($num, 1, 1), '0123456789', '') = ''
-        and (
-          translate($num, '0123456789', '') = ''
-          or (
-            string-length(translate($num, '0123456789', '')) = 1
-            and translate(
-              substring($num, string-length($num)),
-              'abcdefghijklmnopqrstuvwxyz',
-              ''
-            ) = ''
-          )
-        )
-      ">
-        <a class="sd-internal" href="{$sd-vers-chapitres}{$chap}?refId={$id}">
-          <xsl:apply-templates/>
-        </a>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:apply-imports/>
-      </xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
-
-
-
   <xsl:template match="tei:ref[starts-with(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')]" priority="11">
     <xsl:variable name="path" select="substring-after(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')"/>
     <xsl:variable name="chap" select="substring-before(concat($path, '/'), '/')"/>
@@ -833,110 +621,6 @@
                            or (string-length(translate($num, '0123456789', '')) = 1
                                and translate(substring($num, string-length($num)), 'abcdefghijklmnopqrstuvwxyz', '') = ''))">
         <a class="sd-internal" href="{$sd-vers-chapitres}{$chap}?refId={$chap}-{$rest}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:otherwise><xsl:apply-imports/></xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
-  <xsl:template match="tei:idno[not(@type = 'URI' and ../tei:title)][normalize-space(.) = 'http://saint-denis.enc.sorbonne.fr/']" priority="14">
-    <a class="idno d5-local" href="../../cartulaires/"><xsl:apply-templates/></a>
-  </xsl:template>
-
-
-
-
-
-
-
-
-
-  <xsl:template match="tei:ref[not(@type = 'note')][starts-with(@target, '#sd-')][not(key('id', substring-after(@target, '#')))]" priority="14">
-    <xsl:variable name="id" select="substring-after(@target, '#')"/>
-    <!-- 2026-10-19 : les pages consacrées au Cartulaire blanc sont passées dans la ressource
-         cartulaire-blanc du projet cartulaires (une page = une partie) : page cible = la page dont
-         l'identifiant est le plus long préfixe de la cible. -->
-    <!-- 2026-11-12 (plan d'Olivier Canteaut) : ces pages sont réparties en quatre ressources : cartulaire-blanc
-         (introduction en tête, présentations, table des chapitres), cartulaire-blanc-actes (liste cumulative, dans
-         la sous-collection cartulaire-blanc-edition avec les chapitres), cartulaire-blanc-images (une page par tome),
-         cartulaire-blanc-index (recherche, choix d'indexation, index des auteurs). « Parcourir » (Édition électronique)
-         n'existe plus : renvoi à la sous-collection. -->
-    <xsl:variable name="cb-pages" select="('sd-les-textes--cartulaire-blanc--introduction', 'sd-les-textes--cartulaire-blanc--presentation', 'sd-les-textes--cartulaire-blanc--parcourir', 'sd-les-textes--cartulaire-blanc--parcourir--table-des-chapitres', 'sd-les-textes--cartulaire-blanc--parcourir--table-des-actes', 'sd-recherche-cartulaire', 'sd-le-projet--aspects-scientifiques--auteurs-actes-principales-entrees', 'sd-les-images--images-cb', 'sd-les-images--images-cb--tome1', 'sd-les-images--images-cb--tome2', 'sd-scientifique-cartulaire', 'sd-index-auteurs-cartulaire')"/>
-    <xsl:variable name="cb-page" select="if ($id = 'sd-cartulaire-blanc') then $cb-pages[1]
-        else if (starts-with($id, 'sd-index-auteurs-cartulaire')) then $cb-pages[12]
-        else if (starts-with($id, 'sd-le-projet--aspects-scientifiques--cartulaire-blanc') and $id != 'sd-le-projet--aspects-scientifiques--cartulaire-blanc--etat-d-avancement') then $cb-pages[11]
-        else $cb-pages[$id = . or starts-with($id, concat(., '--'))][last()]"/>  <!-- liste rangée du plus court au plus long préfixe -->
-    <xsl:variable name="cb-res" select="if ($cb-page = $cb-pages[5]) then 'cartulaire-blanc-actes'
-        else if (starts-with($cb-page, 'sd-les-images--images-cb')) then 'cartulaire-blanc-images'
-        else if ($cb-page = $cb-pages[position() = (6, 7, 12)]) then 'cartulaire-blanc-index'
-        else 'cartulaire-blanc'"/>
-    <!-- 2026-11-24 : pages de l'Inventaire général, passées dans les cartulaires (sous-collection inventaire-general) :
-         inventaire-introduction (introduction en tête, présentation, édition électronique), inventaire-images,
-         inventaire-index (index des auteurs d'actes). Même règle que ci-dessus : page = plus long préfixe de la cible. -->
-    <xsl:variable name="ig-pages" select="('sd-les-textes--inventaire--introduction', 'sd-les-textes--inventaire--presentation', 'sd-les-textes--inventaire--parcourir', 'sd-les-images--images-ig', 'sd-index-auteurs-inventaire', 'sd-scientifique-inventaire', 'sd-informatique-inventaire')"/>
-    <xsl:variable name="ig-page" select="if ($id = 'sd-inventaire-general') then $ig-pages[1]
-        else if (starts-with($id, 'sd-index-auteurs-inventaire')) then $ig-pages[5]
-        else if (starts-with($id, 'sd-le-projet--aspects-scientifiques--inventaire')) then $ig-pages[6]
-        else if (starts-with($id, 'sd-le-projet--aspects-informatiques--inventaire') and $id != 'sd-le-projet--aspects-informatiques--inventaire--encodage-des-enrichissements-editoriaux') then $ig-pages[7]
-        else $ig-pages[$id = . or starts-with($id, concat(., '--'))][last()]"/>
-    <xsl:variable name="ig-res" select="if ($ig-page = $ig-pages[4]) then 'inventaire-images'
-        else if ($ig-page = $ig-pages[5]) then 'inventaire-index'
-        else 'inventaire-introduction'"/>
-    <xsl:variable name="rub">
-      <xsl:choose>
-        <xsl:when test="$id = 'sd-les-images--accueil'
-                     or $id = 'sd-le-projet--feuille-de-route'
-                     or $id = 'sd-le-projet--mentions-legales'
-                     or $id = 'sd-le-projet--aspects-scientifiques--cartulaire-blanc--etat-d-avancement'
-                     or $id = 'sd-le-projet--aspects-informatiques--generalites--caracteristiques-de-l-application'
-                     or $id = 'sd-le-projet--aspects-informatiques--generalites--format-d-affichage-des-documents'
-                     or $id = 'sd-le-projet--aspects-informatiques--cartulaire-blanc-projet-inf'
-                     or $id = 'sd-le-projet--aspects-informatiques--inventaire--encodage-des-enrichissements-editoriaux'"/>
-        <xsl:when test="$id = 'sd-les-textes--accueil' or starts-with($id, 'sd-les-textes--accueil--')">sd-les-textes--accueil</xsl:when>
-        <xsl:when test="$id = 'sd-actes-haut-moyen-age' or starts-with($id, 'sd-les-textes--actes-du-haut-moyen-age')">sd-actes-haut-moyen-age</xsl:when>
-        <xsl:when test="$id = 'sd-cartulaire-blanc'
-                     or starts-with($id, 'sd-les-textes--cartulaire-blanc')
-                     or starts-with($id, 'sd-recherche-cartulaire')
-                     or starts-with($id, 'sd-les-images--images-cb')
-                     or starts-with($id, 'sd-le-projet--aspects-scientifiques--auteurs-actes-principales-entrees')">sd-cartulaire-blanc</xsl:when>
-        <xsl:when test="$id = 'sd-inventaire-general'
-                     or starts-with($id, 'sd-les-textes--inventaire')
-                     or starts-with($id, 'sd-les-images--images-ig')">sd-inventaire-general</xsl:when>
-        <xsl:when test="$id = 'sd-le-projet'
-                     or starts-with($id, 'sd-le-projet--')
-                     or $id = 'sd-aspects-scientifiques' or $id = 'sd-scientifique-cartulaire' or $id = 'sd-scientifique-inventaire'
-                     or $id = 'sd-aspects-informatiques' or $id = 'sd-informatique-generalites' or $id = 'sd-informatique-inventaire'">sd-le-projet</xsl:when>
-      </xsl:choose>
-    </xsl:variable>
-    <xsl:choose>
-      <xsl:when test="$cb-page = $cb-pages[3]">
-        <a class="sd-internal sd-site-page" href="../../cartulaire-blanc-edition">
-          <xsl:apply-templates/>
-        </a>
-      </xsl:when>
-      <xsl:when test="exists($cb-page)">
-        <a class="sd-internal sd-site-page" href="{$sd-vers-chapitres}{$cb-res}?refId={$cb-page}{if ($id != $cb-page) then concat('#', $id) else ''}">
-          <xsl:apply-templates/>
-        </a>
-      </xsl:when>
-      <xsl:when test="exists($ig-page)">
-        <a class="sd-internal sd-site-page" href="{$sd-vers-chapitres}{$ig-res}?refId={$ig-page}{if ($id != $ig-page) then concat('#', $id) else ''}">
-          <xsl:apply-templates/>
-        </a>
-      </xsl:when>
-      <xsl:when test="$rub = 'sd-actes-haut-moyen-age'">
-        <a class="sd-internal sd-site-page" href="{$sd-vers-sd}actes-haut-moyen-age?refId={$rub}">
-          <xsl:apply-templates/>
-        </a>
-      </xsl:when>
-      <xsl:when test="$rub != '' and $rub != $id">
-        <a class="sd-internal sd-site-page" href="{$sd-vers-sd}saint-denis-site?refId={$rub}#{$id}">
-          <xsl:apply-templates/>
-        </a>
-      </xsl:when>
-      <xsl:when test="$rub != ''">
-        <a class="sd-internal sd-site-page" href="{$sd-vers-sd}saint-denis-site?refId={$rub}">
-          <xsl:apply-templates/>
-        </a>
       </xsl:when>
       <xsl:otherwise><xsl:apply-imports/></xsl:otherwise>
     </xsl:choose>
@@ -957,40 +641,5 @@
         <a class="sd-legacy-inventaire" href="{@target}" target="_blank" rel="noopener"><xsl:apply-templates/></a>
       </xsl:otherwise>
     </xsl:choose>
-  </xsl:template>
-
-  <xsl:template name="sd-index-renvoi">
-    <xsl:variable name="file" select="substring-before(@target, '.xml')"/>
-    <xsl:variable name="frag" select="substring-after(@target, '#')"/>
-    <xsl:choose>
-      <xsl:when test="starts-with($file, 'ISD-vol')">
-        <a class="sd-inventaire sd-index-renvoi"
-           href="{$sd-vers-isd}{$file}?refId={$file}_{$frag}">
-          <xsl:value-of select="@n"/>
-        </a>
-      </xsl:when>
-      <xsl:otherwise>
-        <a class="sd-internal sd-index-renvoi"
-           href="{$sd-vers-chapitres}{$file}?refId={$frag}">
-          <xsl:value-of select="@n"/>
-        </a>
-      </xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
-  <xsl:template match="tei:ref[contains(@target, 'enc.sorbonne.fr')]
-                              [contains(@target, 'navindex.html')]"
-                priority="18">
-    <xsl:variable name="cle">
-      <xsl:choose>
-        <xsl:when test="contains(@target, 'base=ead')">inventaire</xsl:when>
-        <xsl:otherwise>cartulaire</xsl:otherwise>
-      </xsl:choose>
-    </xsl:variable>
-    <a class="sd-internal sd-index-ancre"
-       href="{if ($cle = 'inventaire') then concat($sd-vers-chapitres, 'inventaire-index?refId=sd-index-auteurs-inventaire') else concat('#sd-index-auteurs-', $cle)}"
-       title="Index reconstitué depuis le texte encodé.">
-      <xsl:apply-templates/>
-    </a>
   </xsl:template>
 </xsl:transform>

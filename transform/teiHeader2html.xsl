@@ -19,7 +19,7 @@
   xmlns:th="urn:page-de-titre"
   exclude-result-prefixes="tei xs th">
 
-  <xsl:output encoding="UTF-8" indent="yes" method="xml" omit-xml-declaration="yes"/>
+  <xsl:output encoding="UTF-8" indent="no" method="xml" omit-xml-declaration="yes"/>
 
   <xsl:variable name="th-ts" select="(//tei:fileDesc/tei:titleStmt)[1]"/>
 
@@ -99,7 +99,6 @@
   <xsl:template name="th-ligne">
     <xsl:param name="label"/>
     <xsl:param name="noms"/>
-    <xsl:param name="etal" select="false()"/>
     <xsl:variable name="liste" select="for $n in $noms return th:nom($n)"/>
     <xsl:if test="exists($liste[. != ''])">
       <p class="editors">
@@ -111,7 +110,6 @@
             <xsl:when test="position() &lt; last()">, </xsl:when>
           </xsl:choose>
         </xsl:for-each>
-        <xsl:if test="$etal"><xsl:text> et al.</xsl:text></xsl:if>
       </p>
     </xsl:if>
   </xsl:template>
