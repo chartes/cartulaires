@@ -1,17 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Page de titre des cartulaires, servie par /api/dts/cover?id=<ressource> (cover.xqm appelle
-     transform/<corpus>/teiHeader2html.xsl). Feuille autonome (2026-10-20 : le modèle commun
-     page-de-titre.xsl n'est plus importé, ses règles sont ici).
-     Écart (décision de Maxime, 19/10/2026) : « Édité par » = les éditeurs du livre imprimé
-     (titleStmt/author) ; « Édition électronique par » = le principal. Chapitres du Cartulaire blanc
-     de Saint-Denis (sans author) : règle de la page de titre de Saint-Denis.
-     Structure produite :
-       div.titlestmt
-         h1.head                                   ($th-titre)
-         p.subtitle                                ($th-sous-titre, s'il existe)
-         p.editors > span.editors-label + span.editor…   (« Édité par », $th-editeurs)
-         p.editors « Édition électronique par »    ($th-edition-electronique)
-         span.date                                 ($th-date) -->
+<!-- Page de titre des cartulaires (/api/dts/cover). « Édité par » = éditeurs du livre imprimé (titleStmt/author) ;
+     « Édition électronique par » = le principal. Chapitres du Cartulaire blanc : règle de la page de titre de Saint-Denis. -->
 <xsl:transform version="2.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
   xmlns="http://www.w3.org/1999/xhtml"
   xmlns:tei="http://www.tei-c.org/ns/1.0"
@@ -29,7 +18,7 @@
 
   <!-- Éditeurs : les auteurs du livre imprimé ; pour les chapitres du Cartulaire blanc (sans author), le
        principal, et l'édition électronique par les respStmt de modélisation ou de publication. -->
-  <!-- 2026-11-22 (Olivier Canteaut) : un texte d'auteur sans principal ni respStmt (introduction du Cartulaire blanc) = « Par ». -->
+  <!-- Texte d'auteur sans principal ni respStmt = « Par ». -->
   <xsl:variable name="th-label-editeurs" select="if (exists($th-ts/tei:author) and empty($th-ts/tei:principal) and empty($th-ts/tei:respStmt)) then 'Par ' else 'Édité par '"/>
   <xsl:variable name="th-sd" select="empty($th-ts/tei:author) and exists($th-ts/tei:respStmt[contains(tei:resp, 'modélisation') or contains(tei:resp, 'publication')])"/>
   <xsl:variable name="th-editeurs" select="if ($th-sd) then $th-ts/tei:principal else $th-ts/tei:author"/>
@@ -37,11 +26,10 @@
 
   <!-- Date : l'année de publicationStmt/date. -->
   <xsl:variable name="th-date" select="replace(normalize-space((//tei:fileDesc/tei:publicationStmt/tei:date)[1]), '^\D*(\d{4}).*$', '$1')"/>
-  <!-- 2026-11-12 (Maxime, La Roche) : date de la première édition électronique (editionStmt) : « 2006-2009 ». -->
+  <!-- Date de la première édition électronique (editionStmt). -->
   <xsl:variable name="th-date-premiere" select="replace(normalize-space((//tei:fileDesc/tei:editionStmt//tei:date)[1]), '^\D*(\d{4}).*$', '$1')"/>
-  <!-- 2026-11-13 (Maxime) : période « première publication - dernière intervention ». Début : editionStmt (première
-       publication en ligne, dates d'Olivier Canteaut du 13/11), à défaut la plus ancienne année des respStmt et de
-       publicationStmt ; fin : la plus récente de ces années (« Indexation (2008) », « Suivi technique (2007–…) »). -->
+  <!-- Période « première publication - dernière intervention » : début = editionStmt, à défaut la plus ancienne année
+       des respStmt et de publicationStmt ; fin = la plus récente de ces années. -->
   <xsl:variable name="th-annees" as="xs:integer*" select="(for $r in $th-ts/tei:respStmt/tei:resp, $a in tokenize(replace(string($r), '\D+', ' '), ' ')[matches(., '^(1[89]|20)\d\d$')] return xs:integer($a), for $d in $th-date[matches(., '^\d{4}$')] return xs:integer($d))"/>
   <xsl:variable name="th-debut" as="xs:integer?" select="if (matches($th-date-premiere, '^\d{4}$')) then xs:integer($th-date-premiere) else min($th-annees)"/>
   <xsl:variable name="th-fin" as="xs:integer?" select="max($th-annees)"/>
@@ -77,8 +65,7 @@
         <xsl:with-param name="label" select="$th-label-editeurs"/>
         <xsl:with-param name="noms" select="$th-editeurs"/>
       </xsl:call-template>
-      <!-- 2026-11-22 (Olivier Canteaut, « direction scientifique ») : le principal = « sous la direction de » ; plus de
-           « et al. » (les collaborateurs sont dans la notice). Chapitres de Saint-Denis : « Édition électronique par ». -->
+      <!-- Le principal = « sous la direction de » ; chapitres de Saint-Denis : « Édition électronique par ». -->
       <xsl:variable name="premier" select="if (exists($th-edition-electronique)) then th:nom($th-edition-electronique[1]) else ''"/>
       <xsl:call-template name="th-ligne">
         <xsl:with-param name="label" select="if ($th-sd) then 'Édition électronique par '
@@ -88,8 +75,7 @@
       </xsl:call-template>
       <xsl:if test="exists($th-debut)">
         <xsl:variable name="periode" select="if (exists($th-fin) and $th-fin gt $th-debut) then concat($th-debut, '-', $th-fin) else string($th-debut)"/>
-        <!-- 2026-11-22 (Olivier Canteaut, Saint-Antoine) : date de l'édition imprimée (sourceDesc/bibl/date) à côté de
-             celle de l'édition électronique. -->
+        <!-- Date de l'édition imprimée (sourceDesc/bibl/date) à côté de celle de l'édition électronique. -->
         <xsl:variable name="imprime" select="normalize-space((//tei:fileDesc/tei:sourceDesc//tei:bibl//tei:date)[1])"/>
         <span class="date"><xsl:value-of select="if ($imprime != '') then concat('Édition imprimée : ', $imprime, ' — édition électronique : ', $periode) else $periode"/></span>
       </xsl:if>

@@ -23,9 +23,7 @@ BACK_TAG  = f"{{{TEI_NS}}}back"
 
 XML_ID = "{http://www.w3.org/XML/1998/namespace}id"
 
-# ---------------------------
-# Files: NO recursion
-# ---------------------------
+# --- Files: no recursion ---
 def iter_xml_files_non_recursive(p: Path):
     if p.is_file():
         return [p]

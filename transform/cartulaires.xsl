@@ -10,41 +10,24 @@
   xmlns:chr="urn:cartu-tableaux"
   exclude-result-prefixes="tei dts xs edt cartu chr"
 >
-  <!-- Cartulaires — feuille en blocs (2026-10-19), comme les autres corpus :
-       0. déclarations ; 1. historique ÉLEC ; 2. blocs hteiml génériques (enveloppe dts:wrapper,
-       numérotation des notes, noms) ; 3. propre au projet (index, renvois, témoins et folios,
-       présentation des actes, tables de SSCO et SCOR ; la page Édition et les tableaux sont en fin de
-       feuille) ; 4. mécanismes communs (liens vers
-       l'ancien site, D5). Les modules communs (tableau filtrable, bibliographie) sont importés. -->
+  <!-- Feuille en blocs : 0. déclarations ; 1. historique ÉLEC ; 2. blocs hteiml génériques ; 3. propre au projet ;
+       4. mécanismes communs (liens vers les anciens sites). Modules communs importés : tableau filtrable, bibliographie. -->
 
   <!-- ==== 0. DÉCLARATIONS : imports, modules, paramètres, sortie ==== -->
 
   <xsl:import href="../../renderers/hteiml/xsl/tei2html.xsl"/>
   <!-- Module commun de bibliographie (listBibl). La page de titre est servie à part (teiHeader2html.xsl). -->
   <xsl:import href="bibliographie.xsl"/>
-  <!-- 2026-09-21 : identifiant de la ressource servie. dots/webapp/restxq/routes.xqm l. 273 le
-       passe deja a la feuille : xslt:transform($result, doc($style),
-       map {"static_path": $G:static_path, "resource": $resource}). Sans declaration, XSLT
-       l'ignore silencieusement. Il sert a fabriquer les liens du tableau des actes vers la page
-       de chaque acte (voir cartulaires-acte-href). -->
-  <!-- 2026-10-19 : DoTS dev (0fb0c43, routes.xqm l. 312) ne passe plus que static_path : sans valeur par
-       défaut, $resource restait vide (liens du tableau des actes, compagnon de la page Édition, noms des
-       fichiers CSV). Par défaut, le code de la ressource est lu sur les identifiants du document servi,
-       qui commencent tous par lui (« SMPA-EG_0001 », « SMPA-AB-01_front_0003 »). -->
-  <!-- 2026-11-11 : cartulaires en tomes fusionnés (MAUB-AB, NDPA-EG, SCCO-AB, SMPA-AB) : une seule ressource par
-       cartulaire : « SMPA-AB-01_0001 » donne donc « SMPA-AB », comme « SMPA-EG_0001 ». -->
+  <!-- Identifiant de la ressource servie : sert aux liens du tableau des actes vers la page de chaque acte. -->
+  <!-- Par défaut, lu sur les identifiants du document servi, qui commencent tous par le code de la ressource. -->
+  <!-- Tomes fusionnés (MAUB-AB, NDPA-EG, SCCO-AB, SMPA-AB) : « SMPA-AB-01_0001 » donne « SMPA-AB ». -->
   <xsl:param name="resource" select="(for $i in (//@xml:id)[matches(., '^[A-Z]{4,5}-[A-Z]{2}(-\d+)?_')][1] return replace($i, '^([A-Z]{4,5}-[A-Z]{2})(-\d+)?_.*$', '$1'), '')[1]"/>
-  <!-- 2026-10-02 : début des liens internes. Le front dev est monté sous /elec/ : sans ce
-       préfixe, les renvois de l'index et les liens vers les actes sortaient de l'application.
-       La copie servie en local (dots-clean) remplace cette valeur par '/cartulaires/document/'. -->
-  <!-- 2026-10-28 : liens relatifs (« HDPAR-HD?refId=… »), justes sous /elec/ comme en local : dots-vue les
-       résout depuis /<projet>/document/<ressource>. -->
+  <!-- Préfixe des liens internes ; la copie servie en local le remplace par '/cartulaires/document/'. -->
+  <!-- Liens relatifs (« HDPAR-HD?refId=… ») : dots-vue les résout depuis /<projet>/document/<ressource>. -->
   <xsl:variable name="document-base" select="''"/>
-  <xsl:output indent="no"/><!-- autopilote 2026-09-11 : sinon DoTS-vue colle les mots (condense) -->
-  <!-- 2026-10-20 : chapitres du Cartulaire blanc de Saint-Denis (beaurain, dugny, pierrefitte, rueil, saint-martin,
-       tremblay, ully) et ses pages (cartulaire-blanc, sd-…), ainsi que les pages de l'Inventaire général (inventaire-…)
-       et celles du site de Saint-Denis (saint-denis-site), 2026-11-24, : rendus par cartulaires-saint-denis.xsl, appelée ici par
-       transform(), au lieu d'une feuille <ressource>.xsl par chapitre (routes.xqm). Repérés à leur premier identifiant. -->
+  <xsl:output indent="no"/><!-- Sans cela, dots-vue colle les mots (condense). -->
+  <!-- Chapitres et pages du Cartulaire blanc, pages de l'Inventaire général et du site de Saint-Denis :
+       rendus par cartulaires-saint-denis.xsl, repérés à leur premier identifiant. -->
   <xsl:variable name="cartu-sd" as="xs:boolean"
     select="matches(string((//@xml:id)[1]), '^((beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully|cartulaire-blanc|inventaire|saint-denis-site|actes-haut-moyen-age)(-|$)|sd-)')"/>
   <xsl:template match="document-node()[$cartu-sd]" priority="1000">
@@ -53,9 +36,8 @@
         'source-node': .,
         'stylesheet-params': map { QName('', 'static_path'): $static_path } })?output"/>
   </xsl:template>
-  <!-- 2026-11-24 : l'Inventaire général des chartes de Saint-Denis (ISD-vol1-3), rangé avec le Cartulaire blanc dans la
-       collection « Chartes médiévales de l'abbaye de Saint-Denis » : rendu par cartulaires-inventaire.xsl (copie de la
-       feuille du projet saint-denis), repéré à son premier identifiant (« ISD-vol1 », « ISD-vol2_notice1182 »). -->
+  <!-- Inventaire général des chartes de Saint-Denis (ISD-vol1-3) : rendu par cartulaires-inventaire.xsl,
+       repéré à son premier identifiant (« ISD-vol1 », « ISD-vol2_notice1182 »). -->
   <xsl:variable name="cartu-isd" as="xs:boolean" select="starts-with(string((//@xml:id)[1]), 'ISD-vol')"/>
   <xsl:template match="document-node()[$cartu-isd]" priority="1001">
     <xsl:sequence select="transform(map {
@@ -78,13 +60,9 @@
   </xsl:template>
 
   <!-- ==== 2. BLOCS HTEIML GÉNÉRIQUES : enveloppe dts:wrapper et notes, numérotation des notes, noms ==== -->
-  <!-- 2026-10-19 : APPELS D'APPARAT. Les notes d'apparat des cartulaires sont des notes à lettre
-       (@n="a", Saint-Martin-des-Champs, Orléans…) : hteiml leur donne la même classe qu'aux notes savantes.
-       L'appel affiché en lettre reçoit en plus la classe app-ref, que la CSS met en italique (modèle :
-       Montferrand, a.apparatus-call). Le rendu de hteiml est gardé tel quel (next-match). -->
-  <!-- 2026-10-19 : NOTE RÉPÉTÉE. Une note identique à une note précédente de même numéro, dans le même
-       acte (SMPO-AB_1b : deux notes 3 « Amaury de Pontoise… », une par appel) n'est pas répétée en pied de
-       page ; son appel renvoie à la première. -->
+  <!-- Appel d'une note d'apparat (note à lettre) : classe app-ref en plus du rendu de hteiml. -->
+  <!-- Note identique à une note précédente de même numéro dans le même acte : pas répétée en pied de page,
+       son appel renvoie à la première. -->
   <xsl:function name="cartu:note-premiere" as="element()?" version="3.0" xmlns:cartu="urn:cartu">
     <xsl:param name="n" as="element()"/>
     <xsl:sequence select="($n/preceding::tei:note[@n = $n/@n][@xml:id][normalize-space(.) = normalize-space($n)][let $a := ancestor::tei:text[1], $b := $n/ancestor::tei:text[1] return (empty($a) and empty($b)) or ($a is $b)])[1]"/>  <!-- le pied de page travaille sur une copie des notes, sans acte parent -->
@@ -118,26 +96,19 @@
     <xsl:attribute name="class" select="if ($lettre) then concat(., ' app-ref') else ."/>
   </xsl:template>
 
-  <!-- 2026-10-19 : ESPACES PERDUS ENTRE DEUX ÉLÉMENTS. Un retour à la ligne du TEI entre deux éléments
-       en ligne (« <placeName>Bernuzum</placeName>⏎<sic>(sic)</sic> », SMPA-EG n° I) passe tel quel dans
-       le HTML ; dots-vue compile la page en gabarit Vue (mode condense), qui SUPPRIME un blanc entre deux
-       éléments s'il contient un retour à la ligne : « Bernuzum(sic) » (517 cas dans 115 pages de
-       l'échantillon). Dans un contenu mixte, ce blanc devient une espace simple, que Vue garde. Pas
-       devant une note : l'appel reste collé au mot. -->
+  <!-- Blanc avec retour à la ligne entre deux éléments en ligne : rendu en espace simple, que dots-vue (condense)
+       garde. Pas devant une note : l'appel reste collé au mot. -->
   <xsl:template match="text()[not(normalize-space())][contains(., '&#10;')][preceding-sibling::*][following-sibling::*[1][not(self::tei:note)]][../text()[normalize-space()]]" priority="2">
     <xsl:text> </xsl:text>
   </xsl:template>
 
-  <!-- 2026-11-11 : blanc entre un appel de note et la ponctuation qui suit (cartu:blanc-apres-note). Les textes de l'index
-       passent par leur propre typographie (priorité 25, plus haut), qui applique la même fonction. -->
+  <!-- Blanc entre un appel de note et la ponctuation qui suit (cartu:blanc-apres-note). -->
   <xsl:template match="text()[preceding-sibling::node()[1][self::tei:note]][matches(., '^[ \t\r\n]+[;:?!»,.)\]]')]" priority="6" version="3.0">
     <xsl:value-of select="cartu:blanc-apres-note(string(.))"/>
   </xsl:template>
 
-  <!-- 2026-11-13 : CARTES DE SITUATION DES NOTICES (plans de Paris, Atlas de Cassini). Le <p> qui ne contient qu'une
-       <graphic> vers /images/cartulaires/ devient une figure, légende = <desc> (la source de la carte). Cassini : le TEI
-       donne le lien Géoportail dans le <p><ref> qui précède ; le lien est porté par la légende (pas par l'image), et ce <p> seul
-       n'est plus rendu. Les fichiers sont servis par les settings (cartulaires.customFonts.css). -->
+  <!-- Cartes de situation des notices : un <p> qui ne contient qu'une <graphic> devient une figure, légende = <desc> ;
+       pour Cassini, le lien Géoportail du <p><ref> précédent passe sur la légende. -->
   <xsl:template match="tei:p[not(text()[normalize-space()])][count(*) = 1][tei:graphic[starts-with(@url, '/images/cartulaires/')]]" priority="10">
     <xsl:variable name="g" select="tei:graphic"/>
     <xsl:variable name="desc" select="normalize-space($g/tei:desc)"/>
@@ -158,26 +129,12 @@
                             [following-sibling::*[1][self::tei:p][not(text()[normalize-space()])][count(*) = 1]/tei:graphic[contains(@url, '-cassini.png')]]" priority="10"/>
 
 
-  <!-- 2026-09-11 (autopilote, B8b 8) : fragment sans tei:text (index, parties) servi dans un dts:wrapper : hteiml traverse
-       le wrapper sans appeler « footnotes » (seul son modèle tei:text le fait) → appels #noteN sans note (ex. NDPA-EG-04
-       r427440 : 21 appels ; les renvois « Vide … » de l'index y sont). Bloc de notes de hteiml rétabli, sans le
-       classement par page (tei:pb masqués ici : leurs repères « p. N » seraient des ancres mortes).
-       Sauvegarde *.bak_b8b8_20260911. -->
-  <!-- Pas de second bloc si le rendu en contient déjà un (ex. NDCH-EG r109063). Dans ce bloc, hteiml donne à la note l'id
-       de l'appel (note1 ↔ appel href="#note1" id="note1_") mais un retour vers un autre id (#p3229_fn1) : le retour est
-       réécrit en #<id de la note>_ (id de l'appel chez hteiml). -->
-  <!-- 2026-10-06 : le conteneur dts:wrapper de DoTS est traversé ICI, dans la feuille du corpus,
-       et non plus seulement par le HTEIML : la copie locale du HTEIML (dots-clean) a cette règle,
-       celle du serveur dev (/dots/xsl/) ne l'a pas, et marquait le wrapper comme élément inconnu
-       (« <dts:wrapper> » en rouge en tête de chaque acte). Les pages sans <text> (index, parties)
-       ont leur propre modèle, ci-dessous (priorité supérieure). -->
-  <!-- 2026-10-22, repris le 2026-10-28 (Maxime : « séparer apparat critique et notes », « 1 à n ») : PIED DE PAGE
-       EN DEUX SECTIONS. Dernière passe sur le rendu de toute page qui a des notes (acte, index, liste) :
-       - l'apparat (notes à lettre : @n="a", « 270_a ») rejoint le bloc p.apparatus (celui de Micy s'il existe),
-         au format de hteiml (span.note, lettre en lien de retour) : le bloc CSS commun « apparat » s'y applique ;
-       - les notes numérotées suivent, renumérotées 1 à n dans l'ordre de leur premier appel (le TEI garde
-         parfois le numéro de l'imprimé : « 271 », « 64 ») ; les notes sans appel viennent à la fin ;
-       - plus d'intertitre de page (« p. 207 », « t. I, p. 4 ») dans le pied de page. -->
+  <!-- Fragment sans tei:text (index, parties) servi dans un dts:wrapper : bloc de notes de hteiml ajouté,
+       sans le classement par page. -->
+  <!-- Pas de second bloc si le rendu en contient déjà un ; le lien de retour de la note vise l'id de l'appel. -->
+  <!-- Conteneur dts:wrapper traversé ici ; les pages sans <text> (index, parties) ont leur propre modèle, ci-dessous. -->
+  <!-- Pied de page en deux sections : l'apparat (notes à lettre) dans p.apparatus, puis les notes numérotées,
+       renumérotées 1 à n dans l'ordre de leur premier appel ; les notes sans appel viennent à la fin. -->
   <xsl:template match="*[local-name() = 'wrapper'][.//tei:note]" priority="30" version="3.0">
     <xsl:variable name="rendu"><xsl:next-match/></xsl:variable>
     <xsl:variable name="en-place" select="$rendu//*[local-name() = 'p'][tokenize(@class, '\s+') = 'note-place']/@data-note/string()"/>
@@ -269,8 +226,7 @@
   </xsl:template>
 
   <xsl:template match="*[local-name() = 'wrapper']" priority="5" version="3.0">
-    <!-- 2026-10-19 : notes répétées (voir « NOTE RÉPÉTÉE », bloc 3) retirées du pied de page : hteiml y
-         rend les notes par le modèle nommé « note », qu'on ne peut pas surcharger sans le recopier. -->
+    <!-- Notes répétées (voir « Note répétée », bloc 3) retirées du pied de page. -->
     <xsl:variable name="doublons" select="for $n in .//tei:note[@n][@xml:id] return (if (exists(cartu:note-premiere($n))) then string($n/@xml:id) else ())" xmlns:cartu="urn:cartu"/>
     <xsl:choose>
       <xsl:when test="not(.//tei:note)"><xsl:apply-templates/></xsl:when>
@@ -299,9 +255,7 @@
     <xsl:if test="not($id = $doublons) and not(preceding::*[local-name() = ('aside', 'div')][tokenize(@class, '\s+') = 'note'][@id = $id])"><xsl:next-match/></xsl:if>
   </xsl:template>
   <xsl:template match="*[local-name() = 'wrapper'][not(.//tei:text)]" priority="20">
-    <!-- 2026-10-19 : apply-templates et non apply-imports : le hteiml du serveur n'a pas de règle pour
-         dts:wrapper et l'affichait comme élément inconnu (span « <dts:wrapper> » en rouge, 861 pages de
-         l'échantillon) ; un tableau (div) dans ce span empêchait dots-vue de compiler la page. -->
+    <!-- apply-templates et non apply-imports : le hteiml du serveur n'a pas de règle pour dts:wrapper. -->
     <xsl:variable name="rendu">
       <xsl:apply-templates/>
     </xsl:variable>
@@ -332,37 +286,22 @@
       <xsl:apply-templates mode="cartu-notes"/>
     </xsl:copy>
   </xsl:template>
-  <!-- 2026-10-06 : SMPA-AB, SCCO-AB (et quelques notes de SAPC, SGDP) numérotent leurs notes
-       « acte_note » (n="270_4", n="270_a"), pour qu'elles soient uniques dans le volume. Le
-       HTEIML affichait ce @n tel quel (« 270_4 ») : on n'affiche que la partie après le
-       préfixe… non : comme le dev (« ça marche super »), toutes les notes de l'acte sont
-       numérotées à la suite, lettres comprises (270 : 1 à 8). Copie de note-n (tei2html.xsl) avec ce seul cas
-       en plus : un modèle nommé ne peut pas appeler celui qu'il remplace. -->
-  <!-- 2026-12-03 : modèle retiré (redéfinition de note-n identique à hteiml en effet : HTML identique sur 11 unités de 6 cartulaires, contre-épreuve faite). -->
-  <!-- 2026-10-27 : note sans numéro placée dans le front, hors du texte (« L'édition a été établie d'après B. »,
-       après la liste des témoins) : rendue à sa place, en paragraphe, et non en note de bas de page numérotée. -->
+  <!-- Note sans numéro placée dans le front, hors du texte : rendue à sa place, en paragraphe. -->
   <xsl:template match="tei:note[(not(@n) and not(@type) and (parent::tei:front or parent::tei:div[ancestor::tei:front]) )]" priority="45">
     <p class="note-tradition"><xsl:apply-templates select="if (count(*) = 1 and tei:p and normalize-space(string-join(text(), '')) = '') then tei:p/node() else node()"/></p>
   </xsl:template>
-  <!-- 2026-10-28 (Maxime, SSCO-AB_a02 : « pourquoi j'ai un . à côté de ma note ») : NOTE SANS APPEL ENTRE DEUX
-       PARAGRAPHES. <note> nue, enfant d'une div du corps (« (Collacio fit) », « (Signa) », « (Monogramme) »,
-       courts commentaires de l'éditeur : 67 dans 12 cartulaires) : rendue à sa place, en petit paragraphe, et
-       non plus en note « 1. » sans appel. data-note porte l'id que hteiml lui donnerait en pied de page : la
-       passe « PIED DE PAGE » y retire cette note. -->
+  <!-- Note sans appel, enfant d'une div du corps (« (Signa) », « (Monogramme) ») : rendue à sa place en petit paragraphe ;
+       data-note porte l'id que hteiml lui donnerait en pied de page, pour l'en retirer. -->
   <xsl:template match="tei:note[not(@*)][parent::tei:div or parent::tei:body][ancestor::tei:body]" priority="45">
     <xsl:variable name="id"><xsl:call-template name="id"/></xsl:variable>
     <p class="note-place" data-note="{$id}"><xsl:apply-templates select="if (count(*) = 1 and tei:p and normalize-space(string-join(text(), '')) = '') then tei:p/node() else node()"/></p>
   </xsl:template>
-  <!-- 2026-10-28 (Maxime, SMPA-EG_censier_0006 : « c'est des notes, ça ? ») : notes du censier de SMPA-EG converties
-       en paragraphes <p type="note">1. Troisième main.</p> (175), appels collés au texte (« Blont1] ») : 19 seulement
-       retrouvent un appel unique, 42 ont avalé l'article suivant ; reconversion à faire sur le fac-similé. En
-       attendant, rendues comme des notes (petites, sous un filet), et non comme des articles du censier. -->
+  <!-- Notes du censier de SMPA-EG encodées en <p type="note"> : rendues comme des notes (petites, sous un filet). -->
   <xsl:template match="tei:p[@type = 'note']" priority="35">
     <p class="cartu-note-censier{if (preceding-sibling::*[1][self::tei:p[@type = 'note']]) then '' else ' premiere'}"><xsl:apply-templates/></p>
   </xsl:template>
-  <!-- 2026-11-14 (Olivier Canteaut, 13/11 : « un long texte continu, entrecoupé de titres ») : titres des sections d'un
-       censier en texte continu, deux niveaux : petites capitales (rend="sc"), italique (rend="i"). Sans le « § » de
-       hteiml ; la section garde l'identifiant de l'ancien article (renvois des index). -->
+  <!-- Titres des sections d'un censier en texte continu, deux niveaux : petites capitales (rend="sc"), italique (rend="i").
+       La section garde l'identifiant de l'article (renvois des index). -->
   <xsl:template match="tei:div[@type = 'section'][ancestor::tei:group[contains(@xml:id, 'censier')]]/tei:head" priority="50" version="3.0">
     <xsl:element name="{if (@rend = 'sc') then 'h3' else 'h4'}" namespace="http://www.w3.org/1999/xhtml">
       <xsl:attribute name="class" select="concat('censier-titre censier-niveau-', if (@rend = 'sc') then '1' else '2')"/>
@@ -370,9 +309,7 @@
       <xsl:apply-templates/>
     </xsl:element>
   </xsl:template>
-  <!-- 2026-10-27 : Corpus sigillorum (annexes de SAPC-AB) : paragraphes plats dans la source ; une classe par sorte de
-       ligne pour la mise en retrait (CSS) : sigillant (« I. INNOCENTIUS III. »), lieu (« – Embrun. »), date et cote
-       (« 1 - 1207, 19 février. L 237 n° 58. »), description du sceau (le reste). -->
+  <!-- Corpus sigillorum (annexes de SAPC-AB) : une classe par sorte de ligne (sigillant, lieu, date et cote, description). -->
   <xsl:template version="3.0" priority="35" match="tei:div[tei:head[matches(normalize-space(.), 'Corpus sigillorum', 'i')]]/tei:div//tei:p">
     <xsl:variable name="s" select="normalize-space(string-join(.//text()[not(ancestor::tei:note)], ''))"/>
     <xsl:variable name="sorte" select="if (*[1][self::tei:hi[@rend = 'b']] and normalize-space(string-join(text()[. &lt;&lt; current()/*[1]], '')) = '') then 'sceau-sigillant'
@@ -381,13 +318,8 @@
       else 'sceau-description'"/>
     <p class="p {$sorte}"><xsl:apply-templates/></p>
   </xsl:template>
-  <!-- 2026-10-27 : APPARAT CRITIQUE DE SMMI-AB. Les variantes du Cartulaire de Micy sont des notes
-       <note type="n1"> (sans tei:app, sans @n) : hteiml les rendait en bas de page, mêlées aux notes
-       savantes (n2, notes sans type). Elles sortent désormais dans <p class="apparatus"> en tête de la
-       section des notes, comme l'apparat de chroniqueslatines ; leurs appels restent dans le texte.
-       Copie du modèle nommé « footnotes » de tei2html.xsl (un modèle nommé ne peut pas appeler celui qu'il
-       remplace) : seule différence, les notes n1 sont retirées des pages de notes et ajoutées à l'apparat.
-       Sans note n1 (tous les autres cartulaires), le résultat est celui de hteiml. -->
+  <!-- Apparat de SMMI-AB : les notes <note type="n1"> vont dans <p class="apparatus"> en tête des notes.
+       Copie du modèle nommé « footnotes » de tei2html.xsl ; sans note n1, résultat identique à hteiml. -->
   <xsl:template match="tei:note[@type = 'n1' or (string-length(normalize-space(@n)) = 1 and contains('abcdefghijklmnopqrstuvwxyz', normalize-space(@n))) or (not(@n) and not(@type) and (parent::tei:front or parent::tei:div[ancestor::tei:front]) )]" mode="fn" priority="25"/>
   <xsl:template name="footnotes" xmlns:epub="http://www.idpf.org/2007/ops">
     <xsl:param name="cont" select="*"/>
@@ -396,7 +328,7 @@
       <xsl:variable name="apparatus">
         <xsl:for-each select="$cont//(tei:app | tei:note[@type = 'n1' or (string-length(normalize-space(@n)) = 1 and contains('abcdefghijklmnopqrstuvwxyz', normalize-space(@n)))])">
           <xsl:choose>
-            <!-- 2026-10-27 : variante de Micy : la lettre, puis le texte (sans la virgule de note-inline) -->
+            <!-- Variante de Micy : la lettre, puis le texte (sans la virgule de note-inline). -->
             <xsl:when test="self::tei:note[@type = 'n1' or (string-length(normalize-space(@n)) = 1 and contains('abcdefghijklmnopqrstuvwxyz', normalize-space(@n)))]">
               <xsl:variable name="id"><xsl:call-template name="id"/></xsl:variable>
               <span class="note" id="{$id}"><a class="" href="#{$id}_"><xsl:call-template name="note-n"/></a><xsl:text> </xsl:text><xsl:apply-templates select="if (count(*) = 1 and tei:p and normalize-space(string-join(text(), '')) = '') then tei:p/node() else node()"/></span>
@@ -489,30 +421,19 @@
     </xsl:if>
   </xsl:template>
 
-  <!-- 2026-09-14 — DU TEXTE DISPARAISSAIT DANS LES NOMS.
-       La feuille commune `hteiml/xsl/teiHeader2html.xsl` l. 463 déclare
-       `<xsl:template match="*[tei:surname]">` : un modèle écrit pour le teiHeader, mais SANS
-       mode, donc actif aussi dans le corps du texte, où il l'emporte sur le modèle de nom de
-       `tei2html.xsl`. Il boucle sur `select="*"` : il ne garde que les ÉLÉMENTS enfants et
-       jette tous les nœuds de texte propres à l'élément.
-       Mesuré sur ce corpus le 2026-09-14 (`scripts/d38_persname_texte_perdu.py`) :
-       **7 éléments, 10 mots perdus** — des parenthèses de références bibliographiques,
-       « Berman (Constance H.) » sortant « Berman Constance H. ». C'est peu, mais c'est du
-       texte d'édition qui s'efface sans que rien ne le signale.
-       Décision de l'utilisateur : corriger corpus par corpus plutôt que dans la feuille
-       commune, que 23 corpus importent et dont deux copies servent. -->
+  <!-- Le modèle *[tei:surname] de teiHeader2html.xsl, sans mode, perd le texte propre à l'élément dans le corps du texte
+       (« Berman (Constance H.) ») : corrigé ici pour ce corpus. -->
   <xsl:template priority="8"
       match="tei:persName[tei:surname] | tei:name[tei:surname]
            | tei:placeName[tei:surname] | tei:orgName[tei:surname]
            | tei:author[tei:surname] | tei:editor[tei:surname]">
-    <!-- 2026-10-19 : author et editor ajoutés : les bibliographies passent désormais par le module
-         commun, qui laisse hteiml rendre la référence (« Berman (Constance H.) » perdait son prénom). -->
+    <!-- author et editor : la référence est rendue par hteiml, via le module commun des bibliographies. -->
     <span class="{local-name()}"><xsl:apply-templates/></span>
   </xsl:template>
 
   <!-- ==== 3. PROPRE AU PROJET ==== -->
 
-  <!-- 2026-10-19 : intertitre de page des notes (« p. 3_0102 ») pour une notation tome + page : « t. III, p. 102 ». -->
+  <!-- Intertitre de page des notes en notation tome + page (« 3_0102 ») : « t. III, p. 102 ». -->
   <xsl:template match="tei:pb[matches(normalize-space(@n), '^(t?\d+_p?\d+|[IVX]+\.\s*\d+)$')]" mode="a" priority="5" version="3.0">
     <a>
       <xsl:attribute name="href"><xsl:call-template name="href"/></xsl:attribute>
@@ -520,11 +441,9 @@
     </a>
   </xsl:template>
 
-  <!-- 2026-10-19 : en-tête d'acte. Un <head> qui ne fait que répéter le numéro de l'acte (« I », NDPA-EG, HDPAR-HD :
-       2 619 actes) n'est pas répété sous le numéro. -->
+  <!-- En-tête d'acte : un <head> qui ne fait que répéter le numéro de l'acte n'est pas répété. -->
   <xsl:template match="tei:text[@n]/tei:front/tei:head[replace(normalize-space(.), '[\s.]', '') = replace(normalize-space(../../@n), '[\s.]', '')]" priority="16" version="3.0"/>
-  <!-- 2026-10-19 : date d'acte, lieu et date qui se suivent sans ponctuation (« Compiègne5 mai 877 », « octobre 1245Maubuisson ») :
-       une virgule entre les deux ; une ponctuation déjà présente est gardée. -->
+  <!-- Date d'acte : une virgule entre lieu et date qui se suivent sans ponctuation ; une ponctuation présente est gardée. -->
   <xsl:template priority="16" version="3.0" match="tei:front/tei:docDate/*[self::tei:date or self::tei:placeName or self::tei:name]
       [following-sibling::*[1][self::tei:date or self::tei:placeName or self::tei:name]]
       [not(following-sibling::node()[1][self::text()][normalize-space()])]">
@@ -534,18 +453,13 @@
     <xsl:text> </xsl:text>
   </xsl:template>
 
-  <!-- 2026-10-19 : bloc de présentation ou signature vides (<p><!- - TODO - -></p>, SAPC-AB, SMPA-AB-03, SMMI-AB…) :
-       rien, au lieu d'un cadre vide ; la page garde alors le sommaire de ses sous-parties (CSS).
-       2026-11-25 : même règle pour un <head/> vide (rubriques vides des actes de La Roche, NDRC-AB_1001…), sauf s'il
-       porte un élément (<pb/>), qui doit rester. -->
+  <!-- Bloc de présentation ou signature vide : rien (la page garde le sommaire de ses sous-parties) ;
+       de même pour un <head/> vide, sauf s'il porte un élément (<pb/>). -->
   <xsl:template match="tei:front/tei:argument[not(normalize-space())] | tei:front/tei:byline[not(normalize-space())]
       | tei:front/tei:head[not(normalize-space())][not(*)]" priority="16"/>
 
-  <!-- 2026-10-19 : BIBLIOGRAPHIES NON ENCODÉES EN listBibl, passées au module commun (une ligne par
-       référence) : une liste dont chaque item porte un <bibl> (NDCH-EG), et dans une page « Orientation
-       bibliographique », « Bibliographie » ou « Sources imprimées », les paragraphes qui ont la forme d'une
-       référence (nom d'auteur en tête, ou titre en italique ; SMMI-AB, STEP-AB, SLES-PR…). La prose reste
-       de la prose. Les données ne changent pas : le listBibl est fabriqué à la volée. -->
+  <!-- Bibliographies non encodées en listBibl (listes d'items avec <bibl>, paragraphes en forme de référence
+       dans une page de bibliographie) : passées au module commun ; le listBibl est fabriqué à la volée. -->
   <xsl:function name="cartu:page-biblio" as="xs:boolean" version="3.0" xmlns:cartu="urn:cartu">
     <xsl:param name="d" as="element()?"/>
     <xsl:sequence select="exists($d/tei:head[matches(normalize-space(.), 'bibliograph|sources imprim', 'i')]) and empty($d//tei:listBibl)"/>
@@ -570,42 +484,24 @@
     </xsl:if>
   </xsl:template>
 
-  <!-- 2026-10-06 : index, description de l'entrée repliée. La ligne garde la vedette et les
-       numéros d'actes ; la description (identification du lieu, de la personne) s'ouvre par
-       une pastille « + » en fin de ligne, comme les occurrences du glossaire de Montferrand.
-       Le contenu reste rendu par hteiml (apply-imports : div.desc).
-       Servie en excludeFragments=true (forme demandée par le front), la page de lettre perd
-       son <list> : les <item> sont alors enfants directs du dts:wrapper. -->
+  <!-- Entrée d'index : vedette et numéros d'actes, puis la description (div.desc de hteiml).
+       En excludeFragments=true, les <item> sont enfants directs du dts:wrapper. -->
   <xsl:template match="tei:item[parent::tei:list[@type = 'index'] or parent::*[local-name() = 'wrapper']]/tei:desc" priority="20">
-    <!-- 2026-10-07 : plus de pastille « + » (« overkill ») : la description s'affiche directement,
-         à sa place, sous la ligne de l'entrée. -->
+    <!-- La description s'affiche à sa place, sous la ligne de l'entrée. -->
     <div class="cartu-desc"><xsl:apply-imports/></div>
   </xsl:template>
-  <!-- 2026-10-06 : index, changements de page (pb, vignette Gallica) tombant DANS une
-       entrée (après un numéro d'acte, dans la description) : la vignette sortait au milieu
-       de la ligne, ou disparaissait avec la description repliée. Tous les pb de l'entrée
-       sont remontés en tête (CSS : une ligne à eux, au-dessus du mot) ; le blanc qu'ils
-       laissaient avant la ponctuation (« 363 . ») est retiré. -->
-  <!-- 2026-10-06 : toute entrée d'index (et toute sous-entrée d'une sous-liste « - », « o », « 1 »)
-       passe par ce modèle : repères de page en tête (ci-dessous), puis le contenu. -->
+  <!-- Sauts de page tombant dans une entrée d'index : remontés en tête de l'entrée ; le blanc laissé avant la ponctuation est retiré. -->
+  <!-- Toute entrée d'index ou sous-entrée : repères de page en tête, puis le contenu. -->
   <xsl:template match="tei:item[parent::tei:list[@type = 'index'] or parent::*[local-name() = 'wrapper'] or parent::tei:list[@type = ('-', 'o', '1')][ancestor::tei:item]]" priority="20" version="3.0">
     <li>
       <xsl:call-template name="atts"/>
-      <!-- 2026-10-06 : saut de page posé ENTRE deux entrées (SMPA-AB-02 : </item><pb/><item>) :
-           il sortait en vignette au milieu de la liste, un trou de 53 px et un retour à la
-           ligne. Il est rattaché à l'entrée qui suit, comme ceux qui sont dedans. -->
+      <!-- Saut de page entre deux entrées : rattaché à l'entrée qui suit. -->
       <xsl:variable name="pb-avant" select="preceding-sibling::tei:pb[following-sibling::tei:item[1] is current()]"/>
       <xsl:apply-templates select="$pb-avant | .//tei:pb">
         <xsl:with-param name="pb-en-tete" tunnel="yes" select="true()"/>
       </xsl:apply-templates>
-      <!-- 2026-10-06 : repères de page sans image Gallica (fac-similé local ou absent :
-           SMPA-AB, HDPAR, SAPC, SCOR, SSCO, SLES, 513 entrées). Ils sortaient en
-           « {p. 823} » collé devant le mot, parfois en série (« {p. 614}{p. 615}…{p. 622} »).
-           Une seule étiquette discrète, placée dans la marge par la CSS : « p. 823 »,
-           « p. 614–622 ». -->
-      <!-- Vignettes : Gallica seulement (DoTS-vue n'en fait que pour Gallica ; les images
-           d'archive.org de HDPAR-HD restaient en « {p. 570} »). Ailleurs, l'étiquette mène à
-           l'image du premier repère quand il en a une (adresse http). -->
+      <!-- Repères de page sans image Gallica : une seule étiquette (« p. 823 », « p. 614–622 »), placée dans la marge par la CSS. -->
+      <!-- Vignettes pour Gallica seulement ; ailleurs, l'étiquette mène à l'image du premier repère s'il en a une. -->
       <xsl:variable name="pbs" select="($pb-avant | .//tei:pb)[not(contains(@facs, 'gallica.bnf.fr'))][normalize-space(@n)]"/>
       <xsl:variable name="pages" select="$pbs/normalize-space(@n)"/>
       <xsl:if test="exists($pages)">
@@ -622,23 +518,10 @@
       <xsl:apply-templates/>
     </li>
   </xsl:template>
-  <!-- 2026-10-08 : ressources dont l'index tient sur une seule page, lettres repliables (seuil :
-       jusqu'à SLES-PR, 1 341 entrées). Les entrées restent des lignes, numéros d'actes visibles
-       (fiches par entrée essayées puis retirées : « pas besoin de devoir déplier »). -->
-  <!-- 2026-10-19 : retour à une page par lettre (comme les autres cartulaires) pour SCHA, SLES, SGGO, SSCO, NDMA,
-       dont les lettres sont des unités du sommaire (index-complet n'est plus éditable dans la conf) ; restent
-       sur une page les index dont les lettres ne sont pas des unités. -->
-  <!-- 2026-10-20 : STEP, NDRC, NDPR, NDMT aussi (lettres devenues unités dans le TEI) : plus aucun index sur une page,
-       tous les cartulaires ont une page par lettre (uniformisation demandée par Maxime). -->
-  <!-- renvois « voir » : ressources dont les lettres sont des unités citables sous UNE unité
-       index-complet, et cette unité (même ordre). Ailleurs le renvoi garde sa cible : soit la page
-       est déjà entière (STEP, NDRC, NDPR, NDMT), soit le front redirige la lettre vers sa page
-       d'index (SGGO, deux index). -->
-  <!-- 2026-10-28 (Maxime, SMPA-EG_index : « l'index des noms, faut pas charger tout, juste la toc de dots-vue
-       avec a b c d s'il y a pas de texte et pas d'autres index ; pour l'intégralité des cartulaires ») : une
-       lettre qui est une unité citable (list d'index avec head et xml:id) ne s'affiche que sur SA page, où elle
-       est enfant direct du dts:wrapper. Sur la page de l'index (citeType « partie », que le front demande
-       entière : editByCiteType), il ne reste que le titre et le texte éventuel ; les lettres sont au sommaire. -->
+  <!-- Index sur une seule page : lettres repliables, entrées en lignes avec les numéros d'actes. -->
+  <!-- Renvois « voir » : ressources dont les lettres sont des unités citables sous une unité index-complet. -->
+  <!-- Lettre d'index qui est une unité citable : affichée seulement sur sa page ; la page de l'index
+       ne garde que le titre et le texte éventuel, les lettres sont au sommaire. -->
   <xsl:template match="tei:list[@type = 'index'][tei:head][@xml:id][not(ancestor::tei:item)][not(parent::*[local-name() = 'wrapper'])]" priority="60"/>
   <xsl:template match="tei:list[@type = 'index'][tei:head][@xml:id][not(ancestor::tei:item)][not(parent::*[local-name() = 'wrapper'])]" mode="fn" priority="60"/>
   <!-- note d'une lettre masquée : hors du pied de page (document entier, notes rassemblées par page : footnotes) -->
@@ -651,10 +534,8 @@
     <xsl:if test="$pb-en-tete and contains(@facs, 'gallica.bnf.fr')"><xsl:next-match/></xsl:if>
   </xsl:template>
 
-  <!-- 2026-11-11 : BLANC APRÈS UN APPEL DE NOTE. Le TEI met souvent un blanc entre </note> et la ponctuation qui suit
-       (« 1048.</note> ;⏎ », 83 cas dans NDCH-EG, surtout dans l'index). Typographie française : ce blanc devient une espace
-       insécable devant ; : ? ! » ; il disparaît devant , . ) ]. Le reste du texte n'est pas changé. Appelée par le modèle des
-       nœuds texte qui suivent une note (plus bas) et par la typographie de l'index (cartu-insecables). -->
+  <!-- Blanc après un appel de note : espace insécable devant ; : ? ! », supprimé devant , . ) ].
+       Appelée par le modèle des nœuds texte qui suivent une note et par la typographie de l'index. -->
   <xsl:function name="cartu:blanc-apres-note" as="xs:string" version="3.0">
     <xsl:param name="t" as="xs:string"/>
     <xsl:sequence select="if (matches($t, '^[ \t\r\n]+[;:?!»]')) then replace($t, '^[ \t\r\n]+', '&#160;')
@@ -662,9 +543,7 @@
       else $t"/>
   </xsl:function>
 
-  <!-- 2026-10-06 : index, typographie française. Espace insécable avant ; : ? ! (le texte
-       de l'index imprimé, converti, n'en a pas : « Campus-Faunus; Campus-Folii »).
-       À l'affichage seulement ; le TEI n'est pas touché. -->
+  <!-- Index : espace insécable avant ; : ? ! à l'affichage ; le TEI n'est pas touché. -->
   <xsl:template match="tei:item[parent::tei:list[@type = 'index'] or parent::*[local-name() = 'wrapper']]//text()" priority="25">
     <!-- Blanc final ôté quand le texte suivant (par-delà les commentaires de la conversion)
          commence par une ponctuation : « Jehan Berte <!-\- doublon -\-> ; » donnait « Berte  ; ». -->
@@ -674,13 +553,11 @@
     <xsl:variable name="suivi" select="exists((following::text()[normalize-space()])[1][ancestor::tei:item[1] is $entree][matches(., '^\s*[;:,.]')])"/>
     <xsl:variable name="t0" select="if ($suivi) then replace(., '\s+$', '') else string(.)"/>
     <xsl:if test="not($suivi and normalize-space(.) = '')">
-      <!-- 2026-11-11 : après un appel de note, le blanc initial devient une espace insécable ou disparaît (cartu:blanc-apres-note) -->
+      <!-- Après un appel de note, le blanc initial devient une espace insécable ou disparaît (cartu:blanc-apres-note). -->
       <xsl:call-template name="cartu-insecables"><xsl:with-param name="t" select="if (preceding-sibling::node()[1][self::tei:note]) then cartu:blanc-apres-note($t0) else $t0"/></xsl:call-template>
     </xsl:if>
   </xsl:template>
-  <!-- 2026-10-06 : <x> est un reste de la conversion, étranger au TEI (98 dans SMPA-AB-03, dans les
-       actes comme dans l'index) : le HTEIML, qui ne le connaît pas, l'affichait avec ses balises
-       (« <x>voir</x> », « Brice (De Ployart<x>)</x> »). Le contenu compte, la balise non. -->
+  <!-- <x>, étranger au TEI (reste de conversion) : seul le contenu est rendu. -->
   <xsl:template match="tei:x" priority="10"><xsl:apply-templates/></xsl:template>
 
   <!-- Précision de l'index : <ref type="note" target="#acte" n="@n de la note"> ou <ref type="dos" target="#acte"
@@ -759,8 +636,8 @@
     </a>
   </xsl:template>
 
-  <!-- 2026-10-06 : défauts de conversion des index (SMPA-AB-02 surtout), corrigés à l'affichage.
-       1. Vedette collée à sa parenthèse : « Adam(Adam, Adan) », « Agathe(Agate) » (104). -->
+  <!-- Défauts de conversion des index corrigés à l'affichage.
+       1. Vedette collée à sa parenthèse : « Adam(Adam, Adan) ». -->
   <xsl:template match="tei:item//text()[starts-with(., '(')][preceding-sibling::node()[1][self::tei:hi]]" priority="27" version="3.0">
     <xsl:text> </xsl:text>
     <xsl:next-match/>
@@ -776,17 +653,8 @@
     <xsl:value-of select="replace(., '\.[\s&#160;]*$', '')"/>
   </xsl:template>
 
-  <!-- ================================================================
-       2026-10-07 : censier de l'Hôtel-Dieu (HDPAR-HD), notes et exposants, SANS compagnon.
-       La conversion n'a pas balisé les notes du censier : l'appel est un chiffre en exposant
-       Unicode dans le texte (« contigua¹ »), la note un paragraphe en bas de page imprimée
-       (« ¹ Cart. n° 857. — ² Ibid. n° 168. » ou « Notes : ¹ … ² … »). Dans l'entrée servie :
-       - un paragraphe de notes devient des notes séparées, avec retour ; « n° 857 » mène à l'acte ;
-       - un appel dont la note est dans la même entrée (le premier paragraphe de notes qui suit et
-         porte ce chiffre) devient un lien vers elle ; sinon (note en bas de page, dans l'entrée
-         voisine) il reste un simple exposant ;
-       - « ° » après un chiffre romain ou arabe (IIII°, m° cc°) : un o en exposant.
-       Le rattachement complet (appel → note de l'entrée voisine) relève du TEI. -->
+  <!-- Censier de l'Hôtel-Dieu (HDPAR-HD) : appels en exposants Unicode et paragraphes de notes deviennent des notes liées
+       quand la note est dans la même entrée ; « ° » après un chiffre devient un o en exposant. -->
   <xsl:variable name="cartu-exposants" select="'¹²³⁴⁵⁶⁷⁸⁹'" version="3.0"/>
   <xsl:function name="cartu:est-notes" as="xs:boolean" version="3.0" xmlns:cartu="urn:cartu" xmlns:xs="http://www.w3.org/2001/XMLSchema">
     <xsl:param name="p" as="element()?"/>
@@ -862,26 +730,16 @@
     </div>
   </xsl:template>
 
-  <!-- 2026-10-06 (suite) : espacements de l'index converti, toujours à l'affichage seulement.
-       1. une espace ordinaire collée à une insécable est fondue avec elle (« Campi  : ») ;
-       2. « ( ?) » devient « (?) » ;
-       3. pas de blanc avant une virgule ou un point (« 376 , 36 », « hybemagium . »), sauf
-          devant des points de suspension (« Braya (..... de) ») ; XPath n'a pas de regard en
-          avant, d'où le caractère suivant capturé ;
-       4. typographie française (insécable avant ; : ? !) ;
-       5. une sous-entrée par ligne : « ; — » devient « ; », un retour à la ligne, « — » ; la
-          CSS met les lignes suivantes en retrait (« Berte (famille) … ; — (Florent) … »). Les
-          « . — » de HDPAR-HD, qui séparent des formes du nom, restent sur la ligne. -->
+  <!-- Espacements de l'index à l'affichage : insécables fondues, « ( ?) » → « (?) », pas de blanc avant , ou .,
+       typographie française, une sous-entrée par ligne (« ; — » ouvre une ligne). -->
   <xsl:template name="cartu-insecables" version="3.0">
     <xsl:param name="t"/>
     <xsl:variable name="e1" select="replace($t, '[ \t\r\n]*&#160;[ \t\r\n]*', '&#160;')"/>
     <xsl:variable name="e2" select="replace($e1, '\([\s&#160;]*\?[\s&#160;]*\)', '(?)')"/>
     <xsl:variable name="e3" select="replace(replace(replace(replace($e2, '([^\s&#160;])\s+,', '$1,'), '^\s+,', ','), '^[\s&#160;]+\.([^.]|$)', '.$1'), '([^\s&#160;.])\s+\.([^.]|$)', '$1.$2')"/>
     <xsl:variable name="e4" select="replace(replace($e3, '^\s*([;:?!])', '&#160;$1'), '([^\s&#160;(])\s*([;:?!])', '$1&#160;$2')"/>
-    <!-- 2026-12-07 (Maxime) : CGPA-RE et SGPA-AB écrivent les sous-entrées en ligne (« , 105 — dux Aquitanorum, 21 — filius ejus »,
-         « . — Comitatus Aurelianensis ») : toute « — » y ouvre une ligne. -->
-    <!-- 2026-12-07 (Maxime) : CGPA-RE, sous-entrée faite de seuls numéros (« Aubricus ; — 114, 115 ») : sur la même ligne, « , ».
-         Les renvois « — Vide », « — Cf. », « — Lege » restent aussi sur la ligne. -->
+    <!-- CGPA-RE et SGPA-AB : sous-entrées en ligne, toute « — » ouvre une ligne. -->
+    <!-- CGPA-RE : sous-entrée faite de seuls numéros sur la même ligne, avec « , » ; « — Vide », « — Cf. », « — Lege » aussi. -->
     <xsl:variable name="chiffres" select="$resource = 'CGPA-RE' and matches(string((following::text()[normalize-space()])[1]), '^\s*\d')"/>
     <xsl:variable name="e5" select="if ($chiffres) then replace($e4, '[\s&#160;]*[;,]?[\s&#160;]*—[\s&#160;]*$', ', ') else $e4"/>
     <xsl:analyze-string select="$e5" regex="{if ($resource = ('CGPA-RE', 'SGPA-AB')) then '([;.,]?)[\s&#160;]*—([\s&#160;]*(Vide|vide|Cf\.|Lege)([\s&#160;]|$))?' else '(;)[\s&#160;]*—'}">
@@ -890,35 +748,13 @@
     </xsl:analyze-string>
   </xsl:template>
 
-  <!-- 2026-10-06 : index, séparateur entre deux numéros d'actes. L'index imprimé mettait
-       « , » dans un même tome et « ; » au changement de tome (I. 170 ; II. 245) ; on n'affiche
-       que le numéro d'acte, sans le tome : le « ; » paraissait arbitraire. Toujours « , » ici
-       (le TEI garde « ; » et le tome dans ref/@n). Le « ; » entre les formes du nom reste. -->
-  <!-- 2026-10-07 : sauf quand le « ; » sépare deux tomes (index de NDPA-EG-04 : « I, 249 ; III, 71 ») -->
+  <!-- Séparateur entre deux numéros d'actes : toujours « , » (le TEI garde « ; » et le tome dans ref/@n). -->
+  <!-- Sauf quand « ; » sépare deux tomes (« I, 249 ; III, 71 »). -->
   <xsl:template match="tei:item/text()[normalize-space(.) = ';'][preceding-sibling::*[1][self::tei:ref]][following-sibling::*[1][self::tei:ref]]
       [substring-before(substring-after(preceding-sibling::*[1]/@target, '#'), '_') = substring-before(substring-after(following-sibling::*[1]/@target, '#'), '_')]" priority="30">
     <xsl:text>, </xsl:text>
   </xsl:template>
- <!-- 2026-09-24 : le side-car cartulaires-refs.xml est RETIRÉ (variable $cartulaires-refs, clé
-      cartulaires-ref et les deux branches qui les consommaient). Motifs, relevés sur data/ au
-      commit 103b46b :
-      — sur ses 1 521 entrées, 1 061 pointaient vers des identifiants BaseX volatils (refId=rXXXXXX)
-        qui n'existent plus : elles fabriquaient 1 521 liens morts ;
-      — 435 entrées (anciens noms « hotelpontoise_… », zéros « _0434 » → « _434 ») étaient devenues
-        sans objet : plus aucun <ref> de data/ ne porte ces @target, les sources ayant été corrigées ;
-      — placées avant le gabarit @type='see', ces branches masquaient 1 525 renvois qui portent
-        désormais un @corresp correct dans les sources ;
-      — ses 26 entrées à href vide ne servaient qu'à rendre 100 renvois en texte brut. Ces renvois
-        redeviennent des liens morts : c'est assumé, ce sont des défauts qui doivent rester visibles. -->
 
- <!-- Renvois dont la cible n'existe nulle part : rendus en TEXTE, pas en lien mort.
-       Retablit le comportement du side-car cartulaires-refs.xml, supprime le
-       2026-09-25, qui les laissait deliberement sans lien. Trois familles, toutes
-       des sequelles de la conversion d'origine, 158 renvois au total :
-         #NON_TROUVE                                      123  marqueur explicite
-         #NDPA-EG-03_0365|_1095|_1096|_1722|_1723          28  numeros hors du tome 3 (635 unites)
-         #page195|#page197|#page204|#page209                7  identifiants inexistants
-       XSLT 1.0 : pas de sequence, on teste par concat/contains. -->
   <!-- « voir » collé au nom qui le suit dans le TEI : une espace entre les deux -->
   <xsl:template match="tei:item//tei:hi[@rend = 'i'][matches(normalize-space(.), '^[Vv]oir( aussi)?$')][following-sibling::node()[1][self::*]]" priority="20">
     <xsl:next-match/>
@@ -929,11 +765,7 @@
     <xsl:apply-templates/>
   </xsl:template>
 
-  <!-- 2026-10-07 : index de NDPA-EG-04 (cartulaire de Notre-Dame de Paris) : il renvoie aux
-       quatre tomes (12 953 renvois vers les tomes 1-3). Le lien menait au bon tome, mais l'écran
-       ne montrait que le numéro d'acte (« 336 ») : impossible de savoir dans quel tome. Le tome
-       (celui que le lien ouvre, lu dans la cible : NDPA-EG-03 → III) précède le numéro quand il
-       change dans l'entrée : « III, 336, 340 ; II, 605 ». -->
+  <!-- Index de NDPA-EG-04 : le tome visé par le lien (NDPA-EG-03 → III) précède le numéro quand il change dans l'entrée. -->
   <xsl:template match="tei:ref[@target][not(@type = 'see')][ancestor::tei:item][matches(@target, '^#NDPA-EG-0\d_')]" priority="29" version="3.0">
     <xsl:variable name="tome" select="substring(@target, 11, 1)"/>
     <xsl:variable name="avant" select="preceding-sibling::tei:ref[@target][not(@type = 'see')][1]"/>
@@ -946,12 +778,7 @@
     <xsl:next-match/>
   </xsl:template>
 
-  <!-- 2026-10-07 : index de NDVC-AB (cartulaire des Vaux-de-Cernay) : le livre renvoie aux
-       PAGES (« p. 77 »), la conversion a relié chaque page à son acte et affiche le numéro d'acte.
-       Comme dans les autres cartulaires on montre le numéro d'acte (le lien), puis la page du livre,
-       gardée dans @n : « 61 (p. 77) ». Le « p. » du livre est en commentaire dans le TEI.
-       2026-10-28 (Maxime, NDVC-AB r5420590 : « juste afficher le numéro de l'acte, pas le numéro de la page ») :
-       modèle retiré, la page reste dans @n du TEI. -->
+  <!-- Renvois dont la cible n'existe nulle part (#NON_TROUVE, numéros hors du tome, pages inexistantes) : rendus en texte. -->
 
 
   <xsl:template match="tei:ref[@target][contains(
@@ -984,23 +811,14 @@
     </xsl:choose>
   </xsl:function>
 
-  <!-- 2026-11-25 : renvois de Sonzogni vers l'Inventaire (témoin Thomas : ISD-vol1.xml#ISD-vol1_notice42) et vers les
-       actes édités du Cartulaire blanc (copie LL 1157-1158 : beaurain.xml#beaurain-acte1) : ressource = nom du fichier -->
+  <!-- Renvois de Sonzogni vers l'Inventaire et les actes du Cartulaire blanc : ressource = nom du fichier. -->
   <xsl:template match="tei:ref[matches(@target, '^(ISD-vol\d|beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully)\.xml#')]" priority="32">
     <a href="{$document-base}{substring-before(@target, '.xml')}?refId={substring-after(@target, '#')}"><xsl:apply-templates/></a>
   </xsl:template>
 
   <xsl:template match="tei:ref[@target]">
    <xsl:choose>
-     <!-- 2026-09-21 : URL ABSOLUE. Sans cette branche, un <ref target="http(s)://..."> tombait
-          dans le <xsl:otherwise> ci-dessous, ou substring-after(@target,'#') rend une chaine
-          vide : la feuille fabriquait le lien interne mort « /cartulaires/document/?refId= ».
-          Releve du 2026-09-21 sur data/ : 566 <ref> a URL absolue (459 http, 107 https), AUCUN
-          ne porte @type, et AUCUN n'a d'entree dans cartulaires-refs.xml — le side-car ne les
-          rattrapait donc pas. Parmi eux, les liens « Carte de situation » vers la couche
-          Cassini de cartes.gouv.fr, ajoutes dans 13 cartulaires.
-          Depuis le retrait du side-car (2026-09-24) cette branche est la premiere du choose ;
-          elle reste AVANT @type='see' (aucun ref a URL absolue n'est de ce type : cas intact). -->
+     <!-- URL absolue : lien externe, avant le cas @type='see'. -->
      <xsl:when test="starts-with(@target, 'http://') or starts-with(@target, 'https://')">
        <a href="{@target}" target="_blank" rel="noopener noreferrer">
          <xsl:apply-templates/>
@@ -1008,11 +826,9 @@
      </xsl:when>
      <xsl:when test="@type = 'see'">
        <xsl:variable name="target" select="./@target"/>
-       <!-- 2026-11-11 : « SMPA-AB-01_rs_0386 » → SMPA-AB (ressource fusionnée) ; un préfixe sans tome reste inchangé -->
+       <!-- « SMPA-AB-01_rs_0386 » → SMPA-AB (ressource fusionnée) ; un préfixe sans tome reste inchangé. -->
        <xsl:variable name="idDoc"  select="replace(translate(substring-before($target, '_'), '#', ''), '^([A-Z]{4,5}-[A-Z]{2})-\d+$', '$1')"/>
-       <!-- 2026-10-08 : index sur une seule page (index-complet) : le renvoi vise la page de
-            l'index, sur l'entrée, et non plus la page de la lettre (la redirection du front
-            perdait l'ancre de l'entrée et arrivait en tête de lettre). -->
+       <!-- Index sur une seule page (index-complet) : le renvoi vise la page de l'index, sur l'entrée. -->
        <xsl:variable name="refId" select="translate(./@corresp, '#', '')"/>
        <xsl:variable name="url" select="concat($document-base, $idDoc, '?refId=', $refId, $target)"/>
       
@@ -1022,10 +838,10 @@
    </xsl:when>
      <xsl:otherwise>
        <xsl:variable name="idActe" select="substring-after(@target, '#')"/>
-    <!-- 2026-11-11 : « SMPA-AB-01_0266 » → SMPA-AB (ressource fusionnée), l'identifiant d'acte reste celui du tome -->
+    <!-- « SMPA-AB-01_0266 » → SMPA-AB (ressource fusionnée) ; l'identifiant d'acte reste celui du tome. -->
     <xsl:variable name="idDoc"  select="replace(substring-before($idActe, '_'), '^([A-Z]{4,5}-[A-Z]{2})-\d+$', '$1')"/>
     <xsl:variable name="url" select="concat($document-base, $idDoc, '?refId=', $idActe)"/>
-    <!-- 2026-10-08 (chantier liens) : cible résolue (ancre de page -> unité#ancre ; numéro de page -> acte) -->
+    <!-- Cible résolue (ancre de page → unité#ancre ; numéro de page → acte). -->
     <xsl:variable name="resolue" select="cartu:href-cible(.)"/>
     <xsl:choose>
       <xsl:when test="exists($resolue) and $resolue = ''"><xsl:apply-templates/></xsl:when>
@@ -1050,35 +866,15 @@
     </a>
   </xsl:template>
 
-  <!--
-    Cas propre aux Cartulaires : une note dont @n contient exactement
-    une lettre minuscule (a, b, c...) est traitee comme un element
-    d'apparat critique. On reutilise les templates generiques afin de
-    ne pas surcharger le rendu des autres notes.
-  -->
+  <!-- Note dont @n est une seule lettre minuscule : traitée comme apparat critique, avec les modèles génériques. -->
   <xsl:template
     match="tei:note[string-length(normalize-space(@n)) = 1 and contains('abcdefghijklmnopqrstuvwxyz', normalize-space(@n))]"
     priority="20">
     <xsl:call-template name="noteref"/>
   </xsl:template>
 
-  <!-- ==== C2-TEMOINS-DEBUT (2026-09-12) : images des témoins et des folios (NDCH) ====
-       Repris de la version complète de l'utilisateur (630 lignes, 2026-09-01 :
-       `Downloads\chroniques_latines\elec-historical-comparison\poitou-mine\hteiml\Nouveau dossier\
-        _backup_avant_revert_20260824_113337\BaseX__transform__cartulaires__cartulaires.xsl`).
-       Cette feuille-ci appartient à une autre lignée : elle porte les blocs D5 (liens des anciens
-       sites) et le traitement des notes de B8b, que la version longue n'a pas — d'où un PORTAGE
-       des seuls templates de témoins, et non un remplacement de fichier.
-       Ce que cela rétablit : le contrat HTML attendu par le front (branche `maquette2` de
-       dots-vue) — `a.pb.facs` avec `data-source` (image Nakala) et `data-manifest` (manifeste
-       IIIF), lus par `use-mirador.js` et `PageBreak.vue` pour ouvrir Mirador sur le bon folio,
-       et par `DocumentPage.vue` pour le bandeau « ce folio édite l'acte N ».
-       Données déjà en place : 144 `<witness>` avec `@facs` Nakala et `@corresp` = manifeste,
-       870 `@facs` Gallica sur les `pb`, 141 manifestes locaux.
-       NB : la règle `<xsl:template match="tei:pb"/>` plus haut (« ne pas sortir les pages »)
-       devient inatteignable, les deux templates ci-dessous étant en priorité 10 et couvrant
-       les deux cas (`pb` avec et sans `@facs`). Elle est laissée en place, intacte.
-       Sauvegarde avant portage : cartulaires.xsl.bak_c2temoins_20260912. -->
+  <!-- ==== Images des témoins et des folios : a.pb.facs avec data-source (image) et data-manifest (manifeste IIIF),
+       lus par dots-vue pour ouvrir la visionneuse sur le bon folio ==== -->
 
   <xsl:template name="cartulaires-pb-label" version="3.0">
     <xsl:variable name="norm" select="normalize-space(@n)"/>
@@ -1090,7 +886,7 @@
       </xsl:when>
       <xsl:when test="@ana">[<xsl:value-of select="@ana"/>]</xsl:when>
       <xsl:when test="@ed">[<xsl:value-of select="@n"/>]</xsl:when>
-      <!-- 2026-10-19 : notation tome + page (« 3_0101 », « t1_p067 », « I. 9 ») : « t. III, p. 101 », comme la colonne Page -->
+      <!-- Notation tome + page (« 3_0101 », « t1_p067 », « I. 9 ») : « t. III, p. 101 », comme la colonne Page. -->
       <xsl:when test="matches($norm, '^(t?\d+_p?\d+|[IVX]+\.\s*\d+)$')">{<xsl:value-of select="replace(edt:page-libelle(edt:tome-page($norm)), ' ', '&#160;')"/>}</xsl:when>
       <xsl:when test="@n != '' and contains('0123456789IVXDCM', substring(@n,1,1))">{p.&#160;<xsl:value-of select="@n"/>}</xsl:when>
       <xsl:otherwise>[<xsl:value-of select="@n"/>]</xsl:otherwise>
@@ -1114,15 +910,13 @@
         <xsl:with-param name="witness" select="ancestor::tei:text[1]/tei:front//tei:witness[@corresp or contains(@source, '/manifests/')][1]"/>
       </xsl:call-template>
     </xsl:variable>
-    <!-- 2026-10-29 : l'ancre de la page (#HDPAR-HD_censier_p484, renvois des index au censier) sur un span vide
-         et non sur le lien : dots-vue remplace a.pb par sa vignette (PageBreak) et perdait l'id ; on arrivait
-         en tête de l'article, sur la page précédente. -->
+    <!-- Ancre de la page sur un span vide et non sur le lien, que dots-vue remplace par sa vignette. -->
     <xsl:if test="$id != ''">
       <span class="pb-ancre" id="{$id}"/>
     </xsl:if>
     <a class="pb facs">
       <xsl:attribute name="href"><xsl:value-of select="@facs"/></xsl:attribute>
-      <!-- 2026-11-22 : page d'un PDF (thèse de Saint-Antoine sur Thenca, #page=N) : nouvel onglet, pas de visionneuse. -->
+      <!-- Page d'un PDF (#page=N) : nouvel onglet, pas de visionneuse. -->
       <xsl:if test="not(contains(@facs, 'iiif'))">
         <xsl:attribute name="target">_blank</xsl:attribute>
         <xsl:attribute name="rel">noopener</xsl:attribute>
@@ -1198,8 +992,7 @@
   </xsl:template>
 
   <!-- Image du manuscrit témoin : même contrat HTML que les <pb facs>. -->
-  <!-- 24/11 : seuls les @facs en ligne (http…) donnent un lien ; un nom de fichier seul (images de LL 76-78 de
-       Notre-Dame de Paris, en attente du dépôt Nakala) est traité comme un témoin sans image. -->
+  <!-- Seuls les @facs en ligne (http…) donnent un lien ; un nom de fichier seul est traité comme un témoin sans image. -->
   <xsl:template match="tei:witness[starts-with(normalize-space(@facs), 'http')]" priority="10">
     <xsl:variable name="firstFacs" select="substring-before(concat(normalize-space(@facs), ' '), ' ')"/>
     <xsl:variable name="manifestUrl">
@@ -1215,7 +1008,7 @@
       </xsl:if>
       <xsl:apply-templates/>
       <xsl:text> </xsl:text>
-      <!-- Édition imprimée (Gallia christiana sur Internet Archive, 23/11) : libellé « Voir l'édition ». -->
+      <!-- Édition imprimée (Internet Archive) : libellé « Voir l'édition ». -->
       <xsl:variable name="libelle" select="if (contains(@source, 'archive.org/details/')) then 'Voir l''édition' else 'Voir le cartulaire'"/>
       <a class="pb facs witness-facs-link" title="{$libelle}" aria-label="{$libelle}">
         <xsl:attribute name="href"><xsl:value-of select="$firstFacs"/></xsl:attribute>
@@ -1227,8 +1020,7 @@
     </li>
   </xsl:template>
 
-  <!-- Lien externe dans un témoin (visionneuse des Archives nationales, page Internet Archive de la
-       Gallia christiana, 23/11) : nouvel onglet, pour ne pas quitter l'édition. -->
+  <!-- Lien externe dans un témoin : nouvel onglet, pour ne pas quitter l'édition. -->
   <xsl:template match="tei:witness//tei:ref[starts-with(@target, 'http')]" priority="12">
     <a href="{@target}" target="_blank" rel="noopener">
       <xsl:if test="@type = 'archives-nationales'">
@@ -1249,21 +1041,8 @@
   </xsl:template>
 
   <!-- ==== C2-TEMOINS-FIN ==== -->
-  <!-- ==== V5-PRESENTATION (2026-09-18) : demandes d'Olivier Canteaut sur la presentation
-       des actes et la tradition. Sauvegarde : cartulaires.xsl.bak_v5presentation_20260918.
-
-       1. « il faudrait remettre le numero de l'acte sur la 1re ligne, centre ; la date est a
-          centrer juste en-dessous ». Le numero est porte par <text @n> (ex. SMPA-EG_0001 n="I"),
-          mais le cartouche d'entete de hteiml (tei2html.xsl l. 376) ne le sortait pas : le code
-          qui l'aurait fait y est en commentaire. On redonne ici le meme cartouche, precede d'un
-          <div class="docNum">. Le centrage et les blancs sont dans cartulaires.customCss.css.
-
-       2. « les noms des temoins (A, B, a...) sont a faire suivre d'un point dans le tableau de
-          la tradition ; il manque aussi parfois un espace entre la lettre et la reference ».
-          hteiml (l. 1685) sort <small class="n">B</small> puis une espace. On ajoute le point
-          (sauf si @n se termine deja par un point) et on garde l'espace, ici et dans le modele
-          tei:witness[@facs] du bloc C2-TEMOINS ci-dessus.
-  -->
+  <!-- ==== Présentation des actes : numéro (div.docNum) avant le cartouche d'en-tête ;
+       sigles des témoins suivis d'un point dans le tableau de la tradition ==== -->
 
   <!-- Sigle d'un temoin, suivi d'un point (« B. », « a. »). -->
   <xsl:template name="cartulaires-siglum">
@@ -1282,14 +1061,11 @@
         <xsl:otherwise>div</xsl:otherwise>
       </xsl:choose>
     </xsl:variable>
-    <!-- 2026-10-28 : page de début absente du fragment (le <pb> précède l'acte, ex. NDPA-EG-01_0001) :
-         on la reprend de la citation du témoin édité (« p. 3-7 ») et de sa première image. -->
+    <!-- Page de début absente du fragment : reprise de la citation du témoin édité et de sa première image. -->
     <xsl:variable name="temoin-page" select="(.//tei:witness[@ana = 'edited'][starts-with(normalize-space(@facs), 'http')])[1]"/>
     <xsl:variable name="page-debut" version="3.0"
       select="if ($temoin-page) then replace(normalize-space(string-join($temoin-page//text(), '')), '^.*[\s,]p\.\s*([IVX]+\.\s*)?(\d+)[^\d]*?(-.*)?$', '$2') else ''"/>
-    <!-- 2026-11-13 (Maxime) : ni quand le <front> porte déjà un <pb> de cette image (MAUB-AB-01_0001 : pb dans l'argument ;
-         NDVC-AB : pb n="1_0058" dans la date) : sinon deux vignettes de la même image en tête d'acte.
-         Ni quand le premier <pb> de l'acte, même dans le corps, porte cette image (NDMT-AB_0001, NDVC-AB_0001). -->
+    <!-- Sauf si le <front> ou le premier <pb> de l'acte porte déjà cette image (sinon deux vignettes identiques). -->
     <xsl:variable name="image-debut" select="substring-before(concat(normalize-space($temoin-page/@facs), ' '), ' ')"/>
     <xsl:if test="../parent::dts:wrapper and not(../tei:pb[following-sibling::tei:front]) and not(.//tei:pb[normalize-space(@facs) = $image-debut]) and not((..//tei:pb)[1][normalize-space(@facs) = $image-debut]) and matches($page-debut, '^\d+$')" version="3.0">
       <xsl:variable name="image" select="substring-before(concat(normalize-space($temoin-page/@facs), ' '), ' ')"/>
@@ -1304,21 +1080,19 @@
     </xsl:if>
     <xsl:element name="{$el}" namespace="http://www.w3.org/1999/xhtml">
       <xsl:call-template name="atts"/>
-      <!-- 2026-10-28 : censier de l'Hôtel-Dieu, @n = rang (exigé par le schéma) absent de l'édition Brièle : pas affiché -->
+      <!-- Censier de l'Hôtel-Dieu : @n = rang (exigé par le schéma), pas affiché. -->
       <xsl:if test="normalize-space(../@n) != '' and not(contains(../@xml:id, '_censier'))">
         <div class="docNum">
           <xsl:value-of select="normalize-space(../@n)"/>
         </div>
       </xsl:if>
-      <!-- 2026-11-12 (Maxime) : articles d'un censier (page unique du groupe) : ni tableau des témoins ni « D'après »,
-           qui répétaient à chaque article l'édition déjà connue. -->
+      <!-- Articles d'un censier : ni tableau des témoins ni « D'après ». -->
       <xsl:variable name="censier" select="exists(ancestor::tei:group[contains(@xml:id, 'censier')])"/>
-      <!-- 2026-11-22 : le censier n'est plus qu'un texte : sa tradition (manuscrit, Olivier Canteaut) s'affiche. -->
+      <!-- Censier en texte continu : sa tradition s'affiche. -->
       <xsl:apply-templates select="node()"/>
       <!-- mention « D'apres <temoin edite> », comme chez hteiml -->
-      <!-- 2026-10-19 : un seul « D'après » : le premier témoin suivi (B, puis l'édition a, SMPA-AB-03) -->
-      <!-- 2026-11-25 (Maxime) : catalogue Sonzogni, texte établi d'après plusieurs témoins (« Texte d'après d et e ») :
-           tous les témoins suivis sont nommés. Les autres cartulaires gardent le seul premier témoin (règle du 19/10). -->
+      <!-- Un seul « D'après » : le premier témoin suivi. -->
+      <!-- Catalogue Sonzogni : tous les témoins suivis sont nommés (« Texte d'après d et e »). -->
       <xsl:variable name="suivis" select=".//tei:witness[@ana='edited']"/>
       <xsl:if test="not($censier)">
         <xsl:choose>
@@ -1355,19 +1129,9 @@
         </i>
         <xsl:text> </xsl:text>
       </xsl:if>
-      <!-- 2026-09-18 — LE MANUSCRIT NUMÉRISÉ DU TÉMOIN.
-           Demande d'Olivier Canteaut : « Quant au manuscrit, il faudrait l'appeler quand on
-           cite le témoin B. (cartulaire avec la cote lat. 10996). » L'identifiant est posé en
-           `@source` sur 100 `<witness>` de La Roche — emplacement prévu par le schéma du
-           corpus et déjà employé par Notre-Dame de Chartres — mais aucune feuille ne le
-           lisait : le texte s'affichait, l'identifiant restait lettre morte.
-           Le lien est posé ICI et non dans un modèle à part : ce modèle-ci est en priorité 11
-           et l'emporterait de toute façon. On écarte les `@source` de manifeste IIIF, que le
-           bloc C2-TEMOINS exploite autrement. `hteiml`, que 27 corpus importent, n'est pas
-           touché. -->
+      <!-- Lien vers le manuscrit numérisé du témoin (@source), sauf un @source de manifeste IIIF (bloc des témoins). -->
       <xsl:choose>
-        <!-- 2026-12-02 (Olivier) : renvoi à une page d'un PDF (thèse de Saint-Antoine sur Thenca, 389 témoins) : le lien
-             couvrait toute la référence et l'italique du titre le sortait du bleu. Seul « p. N » final est lié. -->
+        <!-- Renvoi à une page d'un PDF : seul « p. N » final est lié. -->
         <xsl:when test="matches(@source, '\.pdf#page=') and text()[last()][empty(following-sibling::*)]
                         and matches(string(text()[last()]), 'p\.[\s&#xA0;]*[0-9]')">
           <xsl:variable name="src" select="normalize-space(@source)"/>
@@ -1389,9 +1153,7 @@
             <xsl:attribute name="href"><xsl:value-of select="normalize-space(@source)"/></xsl:attribute>
             <xsl:apply-templates/>
           </a>
-          <!-- 2026-11-13 (Maxime) : plus de lien « [manifeste IIIF] » (12/11) : les témoins B de La Roche portent
-               désormais @facs (vue Gallica de l'acte) + @corresp (manifeste) et passent par le modèle tei:witness[@facs]
-               (vignette). Ne restent ici que les témoins sans image relevée (NDRC-AB_0100, absent du ms.). -->
+          <!-- Témoins sans image relevée ; ceux qui ont @facs passent par le modèle tei:witness[@facs]. -->
         </xsl:when>
         <xsl:otherwise><xsl:apply-templates/></xsl:otherwise>
       </xsl:choose>
@@ -1399,30 +1161,15 @@
   </xsl:template>
 
   <!-- ==== V5-PRESENTATION-FIN ==== -->
-  <!-- 2026-10-07 : SSCO-AB, « Table du cartulaire » : la liste du livre (« 1o Privilegium … (1071)
-       VI recto 1. ») devient un tableau N° | Pièce | Date | Folio | Page, en trois parties comme dans
-       le livre (cartulaire, cens, appendice). Le folio et la page viennent de @n du renvoi
-       (« VI recto 1 », « deest 14 ») ; la pièce et la page mènent à l'unité visée quand le TEI
-       porte la cible, sinon pas de lien. -->
+  <!-- SSCO-AB, « Table du cartulaire » : tableau N° | Pièce | Date | Folio | Page en trois parties ;
+       la pièce et la page mènent à l'unité visée quand le TEI porte la cible. -->
 
-  <!-- 2026-10-19 : retirés, car morts (aucune page servie ne les produisait : le module Édition, de
-       priorité 30, rend la page d'un groupe) et dépendants d'un tri en CSS par boutons radio et d'un
-       filtre en JavaScript dans le HTML : le tableau « cartulaires-table-actes » (W1), ses gabarits
-       cartulaires-date-libelle et cartulaires-acte-href, les accroches 1 à 3, le résumé de groupe et
-       la variable cartu-filtre-js. La liste des actes est celle de la page Édition
-       (cartulaires-edition.xsl, module commun tableau-filtrable). -->
 
-  <!-- ==== 4. MÉCANISMES COMMUNS : liens vers les anciens sites ÉLEC (D5) ==== -->
+  <!-- ==== 4. Mécanismes communs : liens vers les anciens sites ÉLEC ==== -->
 
-  <!-- D5-DEBUT (autopilote 2026-09-12) : liens vers les anciens sites ELEC -->
-  <!-- hteiml fait un lien de tout tei:idno commencant par « http » (tei2html.xsl l. 1805),
-       du tei:title voisin d'un idno[@type='URI'] (l. 1796) et de tei:ref/@target (l. 1456).
-       Les anciens sites ELEC ferment : le TEXTE affiche est conserve mot pour mot (c'est
-       l'identifiant de la publication d'origine), seule la cible devient la route locale.
-       Table et bloc produits par dots-autopilot/scripts/d5_legacy_links_fix.py. -->
-  <!-- 2026-11-11 : cartulaires en tomes fusionnés. Un seul modèle pour la ressource (« …/cartulaires/NDPA-EG ») et, s'il
-       reste un identifiant de tome (« …/NDPA-EG-03 », « SMPA-AB-02 »), le lien vise la ressource et le tome :
-       {base}NDPA-EG?refId=NDPA-EG-03. Remplace les modèles par tome (NDPA-EG-01..04, SMPA-AB-02, SMPA-AB-03). -->
+  <!-- Liens vers les anciens sites ÉLEC -->
+  <!-- Le texte affiché (identifiant de la publication d'origine) est gardé ; la cible devient la route locale. -->
+  <!-- Tomes fusionnés : le lien vise la ressource et, s'il reste un identifiant de tome, le tome ({base}NDPA-EG?refId=NDPA-EG-03). -->
   <xsl:template match="tei:idno[not(@type = 'URI' and ../tei:title)][matches(normalize-space(.), '^http://elec\.enc\.sorbonne\.fr/cartulaires/(MAUB-AB|NDPA-EG|SCCO-AB|SMPA-AB)(-\d+)?$')]" priority="14">
     <xsl:variable name="cible" select="substring-after(normalize-space(.), '/cartulaires/')"/>
     <a class="idno d5-local" href="{$document-base}{replace($cible, '-\d+$', '')}{if (matches($cible, '-\d+$') and not(starts-with($cible, 'NDPA-EG'))) then concat('?refId=', $cible) else ''}"><xsl:apply-templates/></a>
@@ -1441,24 +1188,17 @@
   </xsl:template>
   <!-- D5-FIN -->
 
-  <!-- ==== Pages Édition et tableaux des cartulaires (anciens modules réintégrés) ==== -->
-  <!-- (ancien module cartulaires-edition.xsl, réintégré le 2026-10-20) 2026-10-08 : module « edition », inclus par cartulaires.xsl.
-     PAGE ÉDITION (unité group) : titre et présentation du groupe ; la liste des actes est le sommaire
-     de dots-vue (2026-10-20 : plus de tableau sur les pages de groupe, l'équipe n'en veut pas à la
-     place du sommaire). Les fonctions edt: restantes servent aussi aux tableaux et aux pages. -->
+  <!-- ==== Pages Édition et tableaux des cartulaires ==== -->
+  <!-- Page Édition (unité group) : titre et présentation du groupe ; la liste des actes est le sommaire de dots-vue. -->
   <xsl:template version="3.0" match="tei:group[parent::*[local-name() = 'wrapper']][.//tei:text]" priority="30">
     <div class="group">
       <xsl:if test="@xml:id"><xsl:attribute name="id" select="@xml:id"/></xsl:if>
       <xsl:if test="tei:head"><h1 class="head"><xsl:apply-templates select="tei:head/node()"/></h1></xsl:if>
       <xsl:apply-templates select="tei:argument"/>
-      <!-- 2026-10-28 (Maxime, NDPA-EG-04_group-4 : « les deux pouillés sont vides ») : texte du groupe qui n'est pas
-           une unité citable (text sans xml:id : pouillés de NDPA-EG-04) ; absent du sommaire, il s'affiche ici. -->
+      <!-- Texte du groupe qui n'est pas une unité citable (text sans xml:id) : absent du sommaire, il s'affiche ici. -->
       <xsl:apply-templates select="tei:text[not(@xml:id)]"/>
-      <!-- 2026-11-12 : censiers (HDPAR-HD, SMPA-EG, SSCO-AB) : leurs articles ont un xml:id mais ne sont pas des actes
-           (citeStructure acte « not(../@xml:id = '…censier…') ») : la page du groupe est leur seule page. -->
-      <!-- 2026-11-22 (Olivier Canteaut : « afficher le plan de l'ensemble, tout en le maintenant sur une page ») : plan
-           dépliable des titres du censier, liens vers les titres (id posés par le modèle des titres de section). Les
-           enfants du <details> en display:block en ligne (html.css de hteiml les masque). -->
+      <!-- Censiers : leurs articles ne sont pas des actes ; la page du groupe est leur seule page. -->
+      <!-- Plan dépliable des titres du censier, avec liens vers les titres. -->
       <xsl:if test="contains(@xml:id, 'censier') and exists(.//tei:div[@type = 'section']/tei:head)">
         <details class="censier-plan">
           <summary>Plan du censier</summary>
@@ -1480,12 +1220,10 @@
   <!-- clé de comparaison d'un titre : sans casse, accents, espaces ni ponctuation (le disque peut avoir
        des titres recassés pas encore réingérés : « LIBER NONUS.LITTERÆ » = « Liber nonus. Litteræ ») -->
 
-  <!-- 2026-10-27 : les pages de regroupement servies sans leurs actes ne sont plus recomposées à partir du
-       TEI complet (edt:compagnon) : rendu de base de ce que sert DoTS, et TOC de dots-vue (décision de Maxime). -->
+  <!-- Pages de regroupement servies sans leurs actes : rendu de base et sommaire de dots-vue. -->
 
 
-  <!-- 2026-10-19 : page de l'édition, sous ses différentes notations (« 67 », « page 67 », « t1_p067 » NDCH,
-       « 1_0003 » NDVC et SMCP, « I. 9 » NDPA-EG-01 et SGDP) → (tome en chiffres arabes ou '', page). -->
+  <!-- Page de l'édition, sous ses différentes notations (« 67 », « page 67 », « t1_p067 », « 1_0003 », « I. 9 ») → (tome, page). -->
   <xsl:function version="3.0" name="edt:tome-page" as="xs:string*" xmlns:xs="http://www.w3.org/2001/XMLSchema">
     <xsl:param name="n" as="xs:string"/>
     <xsl:variable name="romains" select="('I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X')"/>
@@ -1502,26 +1240,10 @@
     <xsl:sequence select="if ($tp[1] != '' and $tp[2] castable as xs:integer) then concat('t. ', $romains[xs:integer($tp[1])], ', p. ', $tp[2]) else if ($tp[2] castable as xs:integer) then concat('p. ', $tp[2]) else string($tp[2])"/>
   </xsl:function>
 
-  <!-- (ancien module cartulaires-tableaux.xsl, réintégré le 2026-10-20) Module « tableaux » des cartulaires, inclus par cartulaires.xsl (2026-10-19 : refait sur le
-     module commun tableau-filtrable.xsl, classes tf-*, comportement dans le JS générique de l'ÉLEC ;
-     plus aucun onclick / oninput dans le HTML, que dots-vue retire).
+  <!-- Tableaux des cartulaires, sur le module commun tableau-filtrable.xsl (classes tf-*) : table de l'édition,
+       table chronologique, appendice en inventaire, annexes de SAPC-AB ; les intertitres deviennent une colonne filtrable. -->
 
-     Décision de Maxime (19/10) : les lignes d'intertitre (parties, siècles, rubriques) deviennent une
-     COLONNE filtrable ; le tri porte alors sur tout le tableau.
-
-     Tableaux rendus :
-       - Table de l'édition (page « Édition ») ............ cartulaires-edition.xsl, via cartu-tf
-       - Table chronologique (back, SMPA-AB-02) ........... N° | Rang | Date | Analyse | Page
-       - Appendice en inventaire (VNDP-AB) ................ N° | Rubrique | Lieu | Article
-       - Annexes de SAPC-AB : abbesses ...................... N° | Abbesse | Dates
-                              sceaux ........................ N° | Sigillant | Date | Rubrique | Lieu | Notice
-       - Tableaux des introductions : rendu hteiml, tableaux non triables. Les titres avec total restent
-         des intertitres ; les sauts de page entre lignes gardent le rendu de folio standard. -->
-
-  <!-- ==================================================================================================
-       Tableaux des introductions (hors des actes) : rendu de base hteiml (table.table), avec seulement
-       trois adaptations. Les tableaux des actes restent au rendu hteiml existant.
-       ================================================================================================== -->
+  <!-- ==== Tableaux des introductions : rendu hteiml (table.table), avec trois adaptations ==== -->
   <!-- Le saut de page entre deux lignes doit être une ligne du tableau. Priorité 12 pour passer avant
        les modèles généraux de tei:pb (priorité 10) ; next-match appelle ensuite le modèle normal du folio. -->
   <xsl:template match="tei:table[not(ancestor::tei:text[parent::tei:group])]/tei:pb" priority="12" version="3.0">
@@ -1554,15 +1276,10 @@
 
 
 
-  <!-- date de tri AAAA-MM-JJ : année (premier nombre de 3 ou 4 chiffres) ; mois et jour seulement s'ils suivent
-       immédiatement « année, [jour] mois » ; date incomplète = 1er janvier ou 1er du mois de l'année ;
-       « xive s. » = 1301-01-01 ; aucune année = '' (fin du tri). « (n. st.) » ignoré. -->
+  <!-- Date de tri AAAA-MM-JJ : année, puis mois et jour s'ils la suivent ; date incomplète = 1er du mois ou de l'année ;
+       « xive s. » = 1301-01-01 ; aucune année = '' (fin du tri). -->
 
-  <!-- ==================================================================================================
-       Appendice en inventaire (VNDP-AB_back : rubriques « I. Iste sunt vinee… », articles « apud
-       Joyacum, i. arpentum… », « item, … ») : N° | Rubrique | Lieu | Article. Le lieu vient de « apud X, »
-       et passe aux « item » qui suivent. Servi entier (div) ou seul (dts:wrapper).
-       ================================================================================================== -->
+  <!-- ==== Appendice en inventaire (VNDP-AB_back) : N° | Rubrique | Lieu | Article ; le lieu vient de « apud X, » ==== -->
   <xsl:template match="(tei:div[@type = 'appendice'] | *[local-name() = 'wrapper'][not(tei:teiHeader)][matches(normalize-space(tei:head[1]), '^appendice', 'i')])
       [tei:div][every $d in tei:div satisfies empty($d/*[not(self::tei:head or self::tei:p or self::tei:pb)])]" priority="27" version="3.0">
     <section class="cartu-appendice">
@@ -1573,11 +1290,7 @@
   </xsl:template>
 
 
-  <!-- ==================================================================================================
-       ANNEXES de SAPC-AB (back-1) : liste des abbesses et corpus des sceaux. La sous-rubrique d'un sceau
-       (« A. Sceaux… · b) Archevêchés », avec ses mentions qui précèdent le premier sceau, sauf le lieu,
-       qui a sa colonne) passe dans la colonne Rubrique. Le TEI n'est pas modifié.
-       ================================================================================================== -->
+  <!-- ==== Annexes de SAPC-AB : abbesses et sceaux ; la sous-rubrique d'un sceau passe dans la colonne Rubrique ==== -->
   <xsl:template match="tei:div[@type = 'annexes'][.//tei:div/tei:head[matches(normalize-space(.), 'SCEAUX', 'i')]]" priority="28" version="3.0">
     <section class="cartu-annexes">
       <xsl:if test="@xml:id"><xsl:attribute name="id" select="@xml:id"/></xsl:if>
@@ -1624,9 +1337,7 @@
   </xsl:function>
 
 
-  <!-- Titre (group ou dts:wrapper) portant une note hors de tout tei:text : la collecte des notes de
-       hteiml ne la voit pas ; le bloc de notes du titre est ajouté après le rendu, s'il n'y est pas déjà
-       (SMCP-PR group-3-2-6, NDPA-EG-01 group-2-9, NDPA-EG-03 group-3-2). -->
+  <!-- Titre portant une note hors de tout tei:text : son bloc de notes est ajouté après le rendu, s'il n'y est pas. -->
   <xsl:template match="(tei:group[parent::*[local-name() = 'wrapper']] | *[local-name() = 'wrapper'])[tei:head//tei:note]" priority="31" version="3.0">
     <xsl:variable name="rendu">
       <xsl:next-match/>
@@ -1641,8 +1352,7 @@
     </xsl:if>
   </xsl:template>
 
-  <!-- 2026-11-05 (Maxime : « l'ancien site va être désactivé ») : anciens sites (*.enc.sorbonne.fr) fermés, plus aucun
-       lien vers eux ; le texte reste. Les réécritures vers dots-vue de cette feuille (priorité plus forte) passent avant. -->
+  <!-- Liens vers les anciens sites (*.enc.sorbonne.fr) : le texte seul ; les réécritures vers dots-vue passent avant. -->
   <xsl:template match="tei:ref[matches(@target, '^https?://([a-z0-9-]+\.)*enc\.sorbonne\.fr')]
                        | tei:ptr[matches(@target, '^https?://([a-z0-9-]+\.)*enc\.sorbonne\.fr')]" mode="#all" version="3.0" priority="1">
     <xsl:choose>

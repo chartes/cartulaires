@@ -6,25 +6,10 @@
   exclude-result-prefixes="tei">
   <!-- ==== 0. DÉCLARATIONS : imports, sortie, paramètres, variables, clés, fonctions ==== -->
 
-  <!-- Saint-Denis : surcharge de hteiml, reconstruite le 13/10/2026 en partant du rendu
-       hteiml nu.
-
-       Les actes du Cartulaire blanc reprennent le DOM du site historique (Pleade,
-       saint-denis.enc.sorbonne.fr) : h1.tei-doc-title, p.tei-docDate, div.tei-summary,
-       div.tei-tradition (p.tei-docs-orig / -cop / -edi, div.indiqué-ig), div.tei-comments,
-       div.tei-transcription, de sorte que la CSS de Pleade (theme/css/module-tei.css)
-       s'y applique.
-
-       Reprises telles quelles de la feuille précédente (rien n'est retiré) : appels et
-       corps des notes, apparat (leçon + appel, note en marge et en pied comme dans
-       dots-vue), renvois entre actes, vers l'Inventaire général, vers les pages du site,
-       vers le Du Cange, corrections de renvois faux (rueil, ully), images (folios,
-       illustrations), notices de l'Inventaire, index des auteurs d'actes, recherche.
-
-       Version 1.1 gardée : plusieurs tests comparent une chaîne à un nombre (mode de
-       compatibilité). -->
+  <!-- Saint-Denis : surcharge de hteiml qui reprend le DOM du site Pleade (h1.tei-doc-title, div.tei-tradition…),
+       pour que sa CSS (theme/css/module-tei.css) s'applique. Version 1.1 : des tests comparent une chaîne à un nombre. -->
   <xsl:import href="../../renderers/hteiml/xsl/tei2html.xsl"/>
-  <!-- 2026-10-28 : tableau triable et filtrable (table des actes du Cartulaire blanc) -->
+  <!-- Tableau triable et filtrable (table des actes du Cartulaire blanc). -->
   <xsl:import href="tableau-filtrable.xsl"/>
 
   <!-- Racine relative depuis /<projet>/document/<ressource> (fonctionne sous /elec/ comme en local). -->
@@ -32,16 +17,9 @@
 
   <xsl:variable name="sd-fichiers" select="$elec-base"/>
 
-  <!-- 2026-10-19 : les sept chapitres du Cartulaire blanc sont servis par le projet cartulaires,
-       l'Inventaire général (ISD-vol1-3) et les pages du site par le projet saint-denis. Liens
-       relatifs à /elec/<projet>/document/<ressource>, justes depuis l'un et l'autre projet. -->
+  <!-- Liens relatifs à /elec/<projet>/document/<ressource>. -->
   <xsl:variable name="sd-vers-chapitres" select="'../../cartulaires/document/'"/>
-  <!-- 2026-11-24 : les pages du site (saint-denis-site) sont elles aussi passées dans les cartulaires : le projet
-       saint-denis est vide. -->
   <xsl:variable name="sd-vers-sd" select="'../../cartulaires/document/'"/>
-  <!-- 2026-11-24 : l'Inventaire général (ISD-vol1-3, avec son introduction, ses images et son index des auteurs)
-       quitte le projet saint-denis pour la collection « Chartes médiévales de l'abbaye de Saint-Denis » des
-       cartulaires, à côté du Cartulaire blanc. -->
   <xsl:variable name="sd-vers-isd" select="'../../cartulaires/document/'"/>
 
   <xsl:template match="tei:div[@type = 'ecarte'][@rend = 'hors-sommaire']" priority="30"/>
@@ -70,9 +48,8 @@
 
   <!-- Structure d'un acte, comme Pleade : en-tête (titre, date, analyse), puis tradition,
        commentaire et transcription, séparés par un filet. -->
-  <!-- 2026-10-19 (cartulaires seulement, écart à saint-denis.xsl) : en-tête de l'acte présenté comme les
-       autres cartulaires : <header class="front"> (cadre de hteiml) qui réunit n°, date, analyse ET tableau
-       de la tradition, celui-ci n'étant plus répété dans le corps. -->
+  <!-- En-tête de l'acte dans <header class="front"> : n°, date, analyse et tableau de la tradition,
+       qui n'est pas répété dans le corps. -->
   <!-- Rôle : En-tête de l'acte : <header class="front"> (cadre des autres cartulaires) avec n°, date, analyse, puis le tableau de la tradition. -->
   <xsl:template match="tei:text/tei:front" priority="12">
     <header class="front">
@@ -124,8 +101,7 @@
     </xsl:if>
     <span>
       <xsl:call-template name="atts"/>
-      <!-- 2026-10-19 (cartulaires) : lemme qui n'est qu'un blanc du manuscrit (<lem><space/></lem>, Dugny 13) :
-           classe lem-blanc, que la CSS cache dans l'apparat du pied de page (sinon « ] » isolé). -->
+      <!-- Lemme qui n'est qu'un blanc du manuscrit (<lem><space/></lem>) : classe lem-blanc, cachée dans l'apparat du pied de page. -->
       <xsl:if test="not(normalize-space(.)) and tei:space"><xsl:attribute name="class" select="'lem lem-blanc'"/></xsl:if>
       <xsl:apply-templates/>
     </span>
@@ -168,7 +144,7 @@
         <span class="witness">
           <xsl:if test="@xml:id"><xsl:attribute name="id"><xsl:value-of select="@xml:id"/></xsl:attribute></xsl:if>
           <xsl:apply-templates/>
-          <!-- 24/11 : page citée du Cartulaire blanc (@facs = image IIIF de l'IRHT, @corresp = manifeste) : vignette dots-vue. -->
+          <!-- Page citée du Cartulaire blanc (@facs = image IIIF, @corresp = manifeste) : vignette dots-vue. -->
           <xsl:if test="starts-with(@facs, 'https://')">
             <a class="pb" href="{@facs}" data-manifest="{@corresp}" title="Voir le cartulaire"/>
           </xsl:if>
@@ -284,8 +260,7 @@
   </xsl:template>
 
   <!-- ==== 3. PROPRE AU PROJET ==== -->
-  <!-- 2026-10-30 : infobulle d'un sigle de témoin : hteiml y mettait tout le texte du <witness>, notes comprises
-       (« …de Hyaudeport Sic B pour Byaudeport. ») ; ici la seule description du témoin (même modèle que cartulaires.xsl). -->
+  <!-- Infobulle d'un sigle de témoin : la seule description du témoin, sans ses notes (même modèle que cartulaires.xsl). -->
   <!-- Rôle : Infobulle du sigle d'un témoin : la seule description du témoin, sans ses notes. -->
   <xsl:template match="tei:witness" mode="a" priority="5">
     <a class="wit">
@@ -303,10 +278,8 @@
     <span class="monogramme">(monogramme)</span>
   </xsl:template>
 
-  <!-- 2026-10-28 (Maxime : « Titres cités de façon abrégée … ce sont des références biblio, on peut mettre un truc
-       générique ») : liste « sigle = référence » (hi rend="cite") rendue au format de la bibliographie commune
-       (bibliographie.xsl, bloc CSS « bibliographie ») : une ligne par titre, sigle en petites capitales, retrait
-       suspendu, année de parution à droite. -->
+  <!-- Liste « sigle = référence » (hi rend="cite") au format de la bibliographie commune : une ligne par titre,
+       sigle en petites capitales, retrait suspendu, année à droite. -->
   <!-- Rôle : Liste « sigle = référence » (titres cités en abrégé) : rendue comme la bibliographie commune (sigle, retrait, année à droite). -->
   <xsl:template match="tei:list[tei:item[1]/*[1][self::tei:hi[@rend = 'cite']]]" priority="30" version="3.0">
     <div class="biblio">
@@ -329,12 +302,8 @@
     </div>
   </xsl:template>
 
-  <!-- 2026-10-28 (Maxime : « la table des actes, ça se défend d'en faire un tableau analytique, donc fais-le ») :
-       « Liste cumulative des actes édités » (512 actes, 7 colonnes) en tableau triable et filtrable (module commun
-       tableau-filtrable.xsl, comportement dans elec.customJs.js). Date : année en data-sort (le tableau est déjà
-       chronologique, l'ordre d'origine départage une même année), filtre de… à… ; Numéro : chapitre en data-f
-       (filtre par chapitre), tri chapitre puis numéro ; Langue : liste ; Auteur : texte avec suggestions. Les lignes
-       incomplètes (24, 5 ou 6 cellules) sont complétées de cellules vides. -->
+  <!-- « Liste cumulative des actes édités » en tableau triable et filtrable (module tableau-filtrable.xsl) ;
+       les lignes incomplètes sont complétées de cellules vides. -->
   <!-- Rôle : Table des actes du Cartulaire blanc : tableau triable et filtrable (module tableau-filtrable.xsl). -->
   <xsl:template match="tei:div[@xml:id = 'sd-les-textes--cartulaire-blanc--parcourir--table-des-actes']//tei:table" priority="30" version="3.0"
       xmlns:tf="urn:elec:tableau-filtrable" xmlns:xs="http://www.w3.org/2001/XMLSchema" exclude-result-prefixes="tf xs">
@@ -428,7 +397,7 @@
   <!-- Rôle : Date de l'acte : p.tei-docDate (la ligne « URL de cette page » de l'ancien site est retirée). -->
   <xsl:template match="tei:front/tei:docDate" priority="12">
     <p class="tei-docDate"><xsl:apply-templates/></p>
-    <!-- 2026-10-19 (cartulaires) : ligne « URL de cette page » du site Pleade retirée, comme dans les autres cartulaires. -->
+    <!-- Ligne « URL de cette page » du site Pleade : pas rendue. -->
   </xsl:template>
 
   <!-- Rôle : Lieu de la date : précédé de « . — ». -->
@@ -466,9 +435,8 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- 2026-10-19 (cartulaires) : numéro d'acte en chiffres romains, sans le nom du chapitre, comme dans les
-       autres cartulaires (« Dugny 13 » → « XIII », « Beaurain 58a » → « LVIIIa », « Rueil 1. Acte faux » →
-       « I. Acte faux »). Un titre d'une autre forme est rendu tel quel. -->
+  <!-- Numéro d'acte en chiffres romains, sans le nom du chapitre (« Dugny 13 » → « XIII ») ;
+       un titre d'une autre forme est rendu tel quel. -->
   <!-- Rôle : Titre de l'acte : n° en chiffres romains, sans le nom du chapitre (« Dugny 13 » → « XIII »). -->
   <xsl:template match="tei:front/tei:titlePart" priority="12">
     <xsl:variable name="t" select="normalize-space(.)"/>
@@ -592,10 +560,8 @@
     <img class="sd-graphic" loading="lazy" src="{$sd-images}assets/{substring-after(@url, 'legacy-source/assets/')}" alt="{normalize-space(@n)}"/>
   </xsl:template>
 
-  <!-- Rôle : Saut de page dont l'image est IIIF (Cartulaire blanc numérisé par l'IRHT, 24/11) : lien a.pb vers
-       l'image, avec son manifeste (@corresp) ; dots-vue en fait une vignette en marge qui ouvre Mirador sur la vue.
-       Libellé « Cartulaire blanc, tome 1 (LL 1157), page N ». Pages « Images du Cartulaire blanc » : seule la
-       première image d'un chapitre ou d'un tome porte la vignette (« Feuilleter… ») ; le reste se parcourt dans Mirador. -->
+  <!-- Rôle : Saut de page dont l'image est IIIF : lien a.pb vers l'image et son manifeste, dont dots-vue fait une vignette.
+       Pages « Images du Cartulaire blanc » : seule la première image d'un chapitre ou d'un tome porte la vignette. -->
   <xsl:template match="tei:pb[starts-with(@facs, 'https://')]" priority="21">
     <xsl:variable name="tome" select="if (contains(@corresp, 'fe28wcx1rnz1') or contains(@corresp, 'saint-denis-LL1158')) then '2' else '1'"/>
     <xsl:variable name="galerie" select="exists(ancestor-or-self::tei:div[starts-with(@xml:id, 'sd-les-images--images-cb--')])"/>
@@ -618,8 +584,7 @@
       <xsl:otherwise>
         <span class="sd-pb sd-pb-iiif">
           <a class="pb" href="{@facs}" data-manifest="{@corresp}"/>
-          <!-- 2026-12-08 (Maxime, Beaurain 87) : dans le texte des actes, la vignette seule, sans le libellé
-               « Cartulaire blanc, tome 1 (LL 1157), page N » ; il reste sur les pages « Images du Cartulaire blanc ». -->
+          <!-- Dans le texte des actes, la vignette seule ; le libellé reste sur les pages « Images du Cartulaire blanc ». -->
           <xsl:if test="$galerie">
             <span class="sd-folio-libelle"><xsl:value-of select="$libelle"/></span>
           </xsl:if>
@@ -651,8 +616,8 @@
         <xsl:otherwise/>
       </xsl:choose>
     </xsl:variable>
-    <!-- 2026-11-12 : pages « Images du Cartulaire blanc » (une par tome) : la page quand un chapitre la cite,
-         sinon le numéro de la vue dans le nom du fichier des Archives nationales (0231R). -->
+    <!-- Pages « Images du Cartulaire blanc » : la page quand un chapitre la cite, sinon le numéro de la vue
+         dans le nom du fichier des Archives nationales (0231R). -->
     <xsl:variable name="galerie" select="exists(ancestor-or-self::tei:div[starts-with(@xml:id, 'sd-les-images--images-cb--')])"/>
     <xsl:variable name="libelle">
       <xsl:if test="$galerie">
@@ -737,14 +702,13 @@
       <h2 class="sd-index-auteurs-titre">
         <xsl:value-of select="tei:head[1]"/>
       </h2>
-      <!-- 2026-11-13 (Maxime) : ni phrase « N termes, N renvois. Index reconstitué… » (note de fabrication, absente du site
-           d’origine) ni barre des initiales (index trop court) ; les initiales restent en intertitres. -->
+      <!-- Ni phrase « N termes, N renvois » ni barre des initiales ; les initiales restent en intertitres. -->
       <xsl:for-each select="tei:list">
         <div class="sd-index-groupe" id="sd-index-auteurs-{$cle}-{translate(@n, '*', '0')}">
           <h3 class="sd-index-initiale"><xsl:value-of select="tei:head[1]"/></h3>
           <ul class="sd-index-termes">
             <xsl:for-each select="tei:item">
-              <!-- 2026-11-05 : présentation des index MH (vedette, puis « N occurrences » dépliable). -->
+              <!-- Présentation des index (vedette, puis « N occurrences » dépliable). -->
               <li class="sd-index-terme">
                 <span class="sd-index-libelle"><xsl:value-of select="tei:term"/></span>
                 <details class="sd-index-details">
@@ -773,7 +737,7 @@
   <xsl:template match="tei:div[@type = 'index'][starts-with(@xml:id, 'sd-index-auteurs-')]"
                 mode="li" priority="16"/>
 
-  <!-- ==== 4. MÉCANISMES COMMUNS : tableau filtrable (tf-*), liens vers l'ancien site (D5), liens internes entre fragments ==== -->
+  <!-- ==== 4. Mécanismes communs : tableau filtrable (tf-*), liens vers l'ancien site, liens internes entre fragments ==== -->
 
   <!-- Rôle : sommaire des images du Cartulaire blanc. Chaque entrée mène vers son
        fragment éditorial (tome ou chapitre), et non directement vers la visionneuse. -->
@@ -811,10 +775,8 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- Rôle (25/11, mis à jour 08/12) : renvoi vers une image Nakala du dépôt Saint-Denis (nkl.9b4el93a).
-       Inventaire général (LL 1189-1191, ex-liens SIV) : lien vers l'image, nouvel onglet.
-       Cartulaire blanc (LL 1157-1158) : dans la table des actes, renvoi direct vers l'acte édité (où la vignette
-       ouvre Mirador) ; ailleurs, renvoi vers la page du tome dans « Images du Cartulaire blanc » (sans <details>). -->
+  <!-- Rôle : renvoi vers une image Nakala du dépôt Saint-Denis. Inventaire général : lien vers l'image, nouvel onglet ;
+       Cartulaire blanc : vers l'acte édité dans la table des actes, sinon vers la page du tome dans « Images du Cartulaire blanc ». -->
   <xsl:template match="tei:ref[starts-with(@target, 'https://api.nakala.fr/iiif/')]" priority="18">
     <xsl:variable name="acte-ref" select="if (ancestor::tei:div[@xml:id = 'sd-les-textes--cartulaire-blanc--parcourir--table-des-actes'])
         then (ancestor::tei:row[1]/tei:cell[2]//tei:ref[starts-with(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')])[1]
@@ -1048,7 +1010,7 @@
       <xsl:when test="contains($sd-chapitres, concat(' ', $file, ' '))">
         <a class="sd-internal" href="{$sd-vers-chapitres}{$file}"><xsl:apply-templates/></a>
       </xsl:when>
-      <!-- 2026-11-25 : renvoi au catalogue de Sonzogni (sonzogni.xml#sonzogni_022) : lien vers l'acte -->
+      <!-- Renvoi au catalogue de Sonzogni (sonzogni.xml#sonzogni_022) : lien vers l'acte. -->
       <xsl:when test="$file = 'sonzogni' and $frag != ''">
         <a class="sd-internal" href="{$sd-vers-chapitres}sonzogni?refId={$frag}"><xsl:apply-templates/></a>
       </xsl:when>
@@ -1090,7 +1052,7 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- Rôle : Adresse de l'ancien site (racine ou chapitre) dans un idno : lien local (remplace huit modèles identiques, un par adresse). -->
+  <!-- Rôle : Adresse de l'ancien site (racine ou chapitre) dans un idno : lien local. -->
   <xsl:template match="tei:idno[not(@type = 'URI' and ../tei:title)][starts-with(normalize-space(.), 'http://saint-denis.enc.sorbonne.fr/')]" priority="14">
     <xsl:variable name="url" select="normalize-space(.)"/>
     <xsl:variable name="chap" select="substring-before(substring-after($url, '/cartulaire/tome1/'), '/')"/>
@@ -1113,14 +1075,10 @@
   <!-- Rôle : Renvoi à une page de l'ancien site (#sd-…) absente du document : page du Cartulaire blanc ou du site de Saint-Denis qui la contient. -->
   <xsl:template match="tei:ref[not(@type = 'note')][starts-with(@target, '#sd-')][not(key('id', substring-after(@target, '#')))]" priority="14">
     <xsl:variable name="id" select="substring-after(@target, '#')"/>
-    <!-- 2026-10-19 : les pages consacrées au Cartulaire blanc sont passées dans la ressource
-         cartulaire-blanc du projet cartulaires (une page = une partie) : page cible = la page dont
-         l'identifiant est le plus long préfixe de la cible. -->
-    <!-- 2026-11-12 (plan d'Olivier Canteaut) : ces pages sont réparties en quatre ressources : cartulaire-blanc
-         (introduction en tête, présentations, table des chapitres), cartulaire-blanc-actes (liste cumulative, dans
-         la sous-collection cartulaire-blanc-edition avec les chapitres), cartulaire-blanc-images (une page par tome),
-         cartulaire-blanc-index (recherche, choix d'indexation, index des auteurs). « Parcourir » (Édition électronique)
-         n'existe plus : renvoi à la sous-collection. -->
+    <!-- Pages du Cartulaire blanc (ressource cartulaire-blanc, une page = une partie) : page cible = la page
+         dont l'identifiant est le plus long préfixe de la cible. -->
+    <!-- Ressources cartulaire-blanc, cartulaire-blanc-actes, cartulaire-blanc-images et cartulaire-blanc-index ;
+         « Parcourir » renvoie à la sous-collection cartulaire-blanc-edition. -->
     <xsl:variable name="cb-pages" select="('sd-les-textes--cartulaire-blanc--introduction', 'sd-les-textes--cartulaire-blanc--presentation', 'sd-les-textes--cartulaire-blanc--parcourir', 'sd-les-textes--cartulaire-blanc--parcourir--table-des-chapitres', 'sd-les-textes--cartulaire-blanc--parcourir--table-des-actes', 'sd-recherche-cartulaire', 'sd-le-projet--aspects-scientifiques--auteurs-actes-principales-entrees', 'sd-les-images--images-cb', 'sd-les-images--images-cb--tome1', 'sd-les-images--images-cb--tome2', 'sd-scientifique-cartulaire', 'sd-index-auteurs-cartulaire')"/>
     <xsl:variable name="cb-page" select="if ($id = 'sd-cartulaire-blanc') then $cb-pages[1]
         else if (starts-with($id, 'sd-index-auteurs-cartulaire')) then $cb-pages[12]
@@ -1130,9 +1088,8 @@
         else if (starts-with($cb-page, 'sd-les-images--images-cb')) then 'cartulaire-blanc-images'
         else if ($cb-page = $cb-pages[position() = (6, 7, 12)]) then 'cartulaire-blanc-index'
         else 'cartulaire-blanc'"/>
-    <!-- 2026-11-24 : pages de l'Inventaire général, passées dans les cartulaires (sous-collection inventaire-general) :
-         inventaire-introduction (introduction en tête, présentation, édition électronique), inventaire-images,
-         inventaire-index (index des auteurs d'actes). Même règle que ci-dessus : page = plus long préfixe de la cible. -->
+    <!-- Pages de l'Inventaire général (inventaire-introduction, inventaire-images, inventaire-index) :
+         page = plus long préfixe de la cible. -->
     <xsl:variable name="ig-pages" select="('sd-les-textes--inventaire--introduction', 'sd-les-textes--inventaire--presentation', 'sd-les-textes--inventaire--parcourir', 'sd-les-images--images-ig', 'sd-index-auteurs-inventaire', 'sd-scientifique-inventaire', 'sd-informatique-inventaire')"/>
     <xsl:variable name="ig-page" select="if ($id = 'sd-inventaire-general') then $ig-pages[1]
         else if (starts-with($id, 'sd-index-auteurs-inventaire')) then $ig-pages[5]

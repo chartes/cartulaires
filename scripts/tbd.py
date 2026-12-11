@@ -14,9 +14,7 @@ TEI_INDEX = f"{{{TEI_NS}}}index"
 TEI_TERM  = f"{{{TEI_NS}}}term"
 
 
-# -----------------------------
-# IO
-# -----------------------------
+# --- IO ---
 
 def iter_xml_files(path: Path, recursive: bool):
     if path.is_file():
@@ -36,9 +34,7 @@ def collect_inputs(inputs, recursive: bool):
     return uniq
 
 
-# -----------------------------
-# Act detection (inchangé)
-# -----------------------------
+# --- Repérage des actes ---
 
 def is_act_text(t: etree._Element) -> bool:
     subtype = (t.get("subtype") or "").lower()
@@ -51,9 +47,7 @@ def is_act_text(t: etree._Element) -> bool:
     return t.find("tei:body", namespaces=NS) is not None
 
 
-# -----------------------------
-# Ensure blocks (inchangé)
-# -----------------------------
+# --- Blocs ---
 
 def ensure_front(t: etree._Element):
     front = t.find("tei:front", namespaces=NS)
@@ -108,21 +102,11 @@ def ensure_country(idx: etree._Element, default_country: str):
     return True
 
 
-# -----------------------------
-# Main
-# -----------------------------
+# --- Main ---
 
 def main():
-    # Nouveau usage : 1+ input(s) puis output_dir en dernier argument non-option
-    # Ex:
-    #   python index_bootstrap_multi.py file1.xml file2.xml out_dir
-    #   python index_bootstrap_multi.py dirA dirB out_dir --recursive
-    #
-    # Options:
-    #   --recursive
-    #   --recover
-    #   --default-country FR
-    #   --tbd-key empty|tbd   (mais défaut = tbd)
+    # Usage : python index_bootstrap_multi.py <entrée>... <dossier_sortie> [--recursive] [--recover]
+    # [--default-country FR] [--tbd-key empty|tbd] (défaut : tbd)
 
     if len(sys.argv) < 3:
         print("Usage: python index_bootstrap_multi.py <input1> [input2 ...] <output_dir> "

@@ -6,9 +6,8 @@
   exclude-result-prefixes="tei">
   <!-- ==== 0. DÉCLARATIONS : imports, sortie, paramètres, variables, clés, fonctions ==== -->
 
-  <!-- Inventaire général des chartes de Saint-Denis (ISD-vol1 à ISD-vol3) : surcharge de hteiml
-       appelée par cartulaires.xsl via transform(). Version 1.1 gardée pour la compatibilité de
-       comparaison chaîne/nombre héritée de hteiml. -->
+  <!-- Inventaire général des chartes de Saint-Denis (ISD-vol1 à ISD-vol3) : surcharge de hteiml appelée par cartulaires.xsl
+       via transform(). Version 1.1 : comparaisons chaîne/nombre de hteiml. -->
   <xsl:import href="../../renderers/hteiml/xsl/tei2html.xsl"/>
 
   <!-- Liens relatifs à /<projet>/document/<ressource> (marchent sous /elec/ comme en local). -->
@@ -113,16 +112,12 @@
 
   <xsl:template match="tei:div[@type = 'notice']" priority="14">
     <article class="isd-notice" id="{@xml:id}" data-pdf="">
-      <!-- 2026-11-26 (Maxime) : porte-documents et boutons PDF retirés de la tête de notice ; à leur place, « Image de
-           l'acte » et « Édition de l'acte » (rubrique « Correspondance avec le cartulaire blanc ») ; depuis le 2026-12-01,
-           « Édition de l'acte » seule (voir isd-acte-liens). Exports EAD et PDF :
-           dans le panneau « Notice » de dots-vue (2026-12-01, cartulaires.customJs.js bloc 4). -->
+      <!-- Tête de notice : « Édition de l'acte » (voir isd-acte-liens) ; les exports EAD et PDF sont dans le panneau « Notice »
+           de dots-vue (cartulaires.customJs.js, bloc 4). -->
       <xsl:call-template name="isd-acte-liens"><xsl:with-param name="forme" select="'tete'"/></xsl:call-template>
       <h3 class="isd-notice-head"><xsl:apply-templates select="tei:head[1]/node()"/></h3>
-      <!-- 2026-11-26 (Maxime : « le lien vers les AN mais pas la vignette dots-vue ») : le pb n'est que dans la notice qui
-           ouvre la page de l'imprimé (567 notices sur 1 196 au t. 1) ; les autres reçoivent la vignette de leur première
-           page, tirée du lien « Édition réalisée d'après … pages 882 et 883 » (image Nakala du tome), rendue par le modèle
-           tei:pb ci-dessous avec le manifeste du tome. -->
+      <!-- Vignette de la première page de la notice, tirée du lien « Édition réalisée d'après … pages N » (image Nakala du tome),
+           quand la notice n'a pas de pb ; rendue par le modèle tei:pb ci-dessous avec le manifeste du tome. -->
       <xsl:if test="not(tei:pb)">
         <xsl:variable name="ref" select="(tei:list[@type = 'gloss']/tei:item[starts-with(normalize-space(preceding-sibling::tei:label[1]), 'Édition réalisée')]
             //tei:ref[matches(string((@facs, @target)[1]), 'nkl\.(3071p6i6|e8ead29u|27fah120)/')])[1]"/>
@@ -141,24 +136,20 @@
     </article>
   </xsl:template>
 
-  <!-- 2026-11-16 : renvois de l'Inventaire d'une notice à une autre (ancien site : ead.html?c=ISD-vol1_notice139) -->
+  <!-- Renvois de l'Inventaire d'une notice à une autre. -->
   <xsl:template match="tei:ref[contains(@target, 'ead.html?')][contains(@target, 'c=ISD-vol')]" priority="17">
     <!-- ead.html?c=ISD-vol1_notice139 (même tome) ou ead.html?id=ISD-vol1&c=ISD-vol1_notice635 (autre tome) -->
     <xsl:variable name="id" select="substring-before(concat(substring-after(@target, 'c=ISD-vol'), '&amp;'), '&amp;')"/>
     <a class="sd-internal" href="{$sd-vers-isd}ISD-vol{substring-before($id, '_')}?refId=ISD-vol{$id}"><xsl:apply-templates/></a>
   </xsl:template>
 
-  <!-- 2026-11-25 : « Indiqué : Sonzogni, n° 22 » → acte du catalogue de Sonzogni (sonzogni.xml#sonzogni_022) -->
+  <!-- « Indiqué : Sonzogni, n° 22 » → acte du catalogue de Sonzogni (sonzogni.xml#sonzogni_022). -->
   <xsl:template match="tei:ref[starts-with(@target, 'sonzogni.xml#')]" priority="17">
     <a class="sd-internal" href="{$sd-vers-sd}sonzogni?refId={substring-after(@target, '#')}"><xsl:apply-templates/></a>
   </xsl:template>
 
-  <!-- 2026-12-01 (Maxime : « s'il y a des renvois dans les notices, essaye de faire le lien si possible », puis « tu peux
-       modifier le TEI ») : dans les « Références données par l'Inventaire général », les pages citées portent un
-       <ref target="image de la page"> posé dans le TEI : Cartulaire blanc (« Au second tome du cartulaire blanc p. 523 »,
-       image Nakala, rendue par le modèle des renvois Nakala), Doublet 1625 et Mabillon, De re diplomatica (« Doublet
-       p. 556 », « Diplomatique p. 469 », images Internet Archive, modèle ci-dessous). Même rendu que les renvois
-       « page N (tome N) » de la rubrique « Correspondance avec le cartulaire blanc » : image dépliable. -->
+  <!-- Références données par l'Inventaire général : les pages citées portent un <ref> vers l'image de la page
+       (Cartulaire blanc, Doublet, Mabillon) ; rendu en image dépliable. -->
   <xsl:template match="tei:ref[starts-with(@target, 'https://iiif.archive.org/')]" priority="18">
     <details class="sd-folio">
       <summary><span class="sd-folio-libelle"><xsl:apply-templates/></span></summary>
@@ -166,9 +157,7 @@
     </details>
   </xsl:template>
 
-  <!-- Un <details> (image dépliable) ne peut pas vivre dans un <p> HTML : le navigateur ferme le paragraphe avant lui,
-       d'où « … cartulaire blanc p. » / « ▸ 523 » sur deux lignes (même défaut, plus ancien, dans « la copie figure » /
-       « page 523 (tome 2) »). Le paragraphe de notice qui porte une image dépliable sort donc en div.p. -->
+  <!-- Un <details> ne peut pas vivre dans un <p> HTML : le paragraphe qui porte une image dépliable sort en div.p. -->
   <xsl:template match="tei:div[@type = 'notice']/tei:p | tei:div[@type = 'notice']//tei:div[@type = ('regeste', 'related-material', 'bibliography', 'inventory-note', 'editorial-note')]/tei:p" priority="19">
     <xsl:variable name="rendu"><xsl:next-match/></xsl:variable>
     <xsl:choose>
@@ -187,11 +176,8 @@
     <span class="date"><xsl:apply-templates/></span>
   </xsl:template>
 
-  <!-- 2026-11-16 : notes de l'Inventaire (TEI refait depuis l'EAD), rendues comme dans les cartulaires : appel en exposant,
-       corps au bas de la notice (section.footnotes, mise en forme par les blocs communs « apparat » et « notes » de la CSS) ;
-       notes de l'Inventaire manuscrit (lettres, comme sur l'ancien site) dans le bandeau p.apparatus, notes de l'éditeur
-       (chiffres) en aside.note. hteiml n'écrit pas le corps des notes d'un fragment, d'où ces modèles. Identifiant d'une
-       note : notice + -ms- ou -n- + rang (une même lettre peut revenir dans deux rubriques). -->
+  <!-- Notes de l'Inventaire : appel en exposant, corps au bas de la notice ; lettres dans p.apparatus, chiffres en aside.note.
+       Identifiant : notice + -ms- ou -n- + rang. -->
   <xsl:template match="tei:div[@type = 'notice']//tei:note[@type = ('inventaire', 'editeur')]" priority="20">
     <xsl:variable name="id"><xsl:call-template name="isd-note-id"/></xsl:variable>
     <a class="noteref{if (@type = 'inventaire') then ' app-ref' else ''}" href="#{$id}" id="{$id}_"><sup><xsl:value-of select="@n"/></sup></a>
@@ -328,26 +314,17 @@
           </xsl:choose>
         </dd>
       </xsl:for-each>
-      <!-- 2026-11-26 (Maxime) : liens vers l'image et l'édition de l'acte dans les métadonnées de la notice.
-           2026-12-01 (Maxime : « l'export EAD et PDF dans la notice, pas ici ») : les exports EAD et PDF quittent le
-           texte pour le panneau « Notice » de dots-vue (ligne « Exports », à côté du TEI et du HTML), posés par
-           cartulaires.customJs.js (bloc 4). -->
-      <!-- 2026-12-01 : lien au Cartulaire blanc (édition de l'acte ou tome de la copie), dernière ligne ; voir isd-acte-liens -->
+      <!-- Liens vers l'image et l'édition de l'acte dans les métadonnées de la notice ; les exports EAD et PDF
+           sont posés dans le panneau « Notice » par cartulaires.customJs.js (bloc 4). -->
+      <!-- Lien au Cartulaire blanc (édition de l'acte ou tome de la copie), dernière ligne ; voir isd-acte-liens. -->
       <xsl:for-each select="ancestor::tei:div[@type = 'notice'][1][current() is (.//tei:list[@type = 'gloss'])[1]]">
         <xsl:call-template name="isd-acte-liens"><xsl:with-param name="forme" select="'dl'"/></xsl:call-template>
       </xsl:for-each>
     </dl>
   </xsl:template>
 
-  <!-- 2026-11-26 : « Image de l'acte » = première page de la copie au Cartulaire blanc (« la copie figure page 537
-       (tome 1) », image Nakala) ; « Édition de l'acte » = acte(s) édité(s) du Cartulaire blanc (« L'édition de l'acte
-       existe déjà sous le(s) numéro(s) : Beaurain 1 »), adresse calculée par le modèle des renvois au Cartulaire blanc.
-       forme 'tete' : liens en tête de notice ; 'dl' : lignes dt/dd des métadonnées. Contexte : la notice.
-       2026-12-01 (Maxime : « image de l'acte, c'est bizarre, ça fait redite… ça renvoie à l'image et pas à l'acte ») :
-       la même image figurait trois fois (bouton de tête, ligne des métadonnées, rubrique « Correspondance avec le
-       cartulaire blanc ») et le bouton promettait l'acte. Choix retenu : en tête, « Édition de l'acte » seule, quand le
-       Cartulaire blanc édite l'acte (470 notices) ; l'image reste dans la rubrique seulement, comme sur l'ancien site ;
-       la forme 'dl' n'est plus appelée (puis, le même jour : lien au Cartulaire blanc dans les métadonnées, plus rien en tête). -->
+  <!-- « Édition de l'acte » = acte(s) édité(s) du Cartulaire blanc ; « Image de l'acte » = première page de la copie.
+       Forme 'tete' : liens en tête de notice ; 'dl' : lignes dt/dd des métadonnées. Contexte : la notice. -->
   <xsl:template name="isd-acte-liens">
     <xsl:param name="forme"/>
     <!-- La rubrique a deux formes : label type="section" suivi de ses paragraphes (TEI publié) ou div type="related-material"
@@ -363,22 +340,14 @@
           <a class="sd-internal isd-lien-edition" href="{@href}" title="Édition de l'acte : {normalize-space(.)}"><xsl:value-of select="normalize-space(.)"/></a>
         </xsl:for-each>
       </xsl:for-each>
-      <!-- 2026-12-08 (Maxime : « l'image est déjà dans l'acte du cartulaire blanc, juste faire le lien à l'acte ») : acte édité
-           que la notice ne signale pas. Recherche faite sur les 1 894 notices sans « existe déjà sous le numéro » : 10 ont leur
-           page de copie dans un acte édité, une seule est cet acte (n° 956 = Beaurain 87 : mêmes dates [1218, sept.-1222, mai],
-           même objet, même page 575 ; l'édition dit « Analyse non retrouvée dans l'Inv. gén. »). Les 9 autres pages portent
-           d'autres actes ; les 3 renvois « Inv. gén. » de la tradition (Beaurain 45, Pierrefitte 11, Rueil 54) ne
-           concordent pas avec les notices 1354, 1520, 2739 (dates et objets différents) : non liés. -->
+      <!-- Acte édité que la notice ne signale pas : n° 956 = Beaurain 87. -->
       <xsl:if test="@xml:id = 'ISD-vol1_notice956' and not($cb//tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/cartulaire/tome')])">
         <a class="sd-internal isd-lien-edition" href="{$sd-vers-sd}beaurain?refId=beaurain-acte87" title="Édition de l'acte : Beaurain 87">Beaurain 87</a>
       </xsl:if>
     </xsl:variable>
     <xsl:choose>
-      <!-- 2026-12-01 / 2026-12-08 (Maxime) : plus rien en tête de notice ; le lien au Cartulaire blanc est une ligne
-           des métadonnées, et la rubrique « Correspondance avec le cartulaire blanc » est retirée du corps de la notice.
-           Acte édité au Cartulaire blanc (470 notices) : « Édition de l'acte » → l'acte. Acte seulement copié :
-           « Cartulaire blanc » → le(s) tome(s) qui porte(nt) la copie (« Images du Cartulaire blanc », où la vignette
-           ouvre Mirador), avec toutes les pages citées. -->
+      <!-- Lien au Cartulaire blanc dans les métadonnées : acte édité → « Édition de l'acte » ; acte seulement copié →
+           « Cartulaire blanc », le(s) tome(s) qui porte(nt) la copie, avec toutes les pages citées. -->
       <xsl:when test="$forme = 'dl' and exists($eds)">
         <dt>Édition de l'acte</dt>
         <dd>
@@ -411,18 +380,13 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- 2026-12-08 (Maxime) : rubrique « Correspondance avec le cartulaire blanc » supprimée du corps de la notice ;
-       ses renvois sont déjà dans les métadonnées (isd-acte-liens, qui la lit dans le TEI, laissé intact). -->
+  <!-- Rubrique « Correspondance avec le cartulaire blanc » : pas rendue, ses renvois sont dans les métadonnées (isd-acte-liens). -->
   <xsl:template match="tei:div[@type = 'notice']//tei:div[@type = 'related-material'][contains(lower-case(tei:head[1]), 'cartulaire blanc')]" priority="30"/>
   <xsl:template match="tei:div[@type = 'notice']//tei:p[contains(., 'existe déjà sous le')]
                        [.//tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/cartulaire/tome')]]" priority="30"/>
 
-  <!-- 2026-12-01 (Maxime : « les search c'est pas des search, regarde l'application de base ») : sur l'ancien site, un
-       terme de notice (type d'auteur d'acte, type de document) n'ouvrait pas une recherche plein texte : il affichait la
-       liste des notices DU TOME qui portent ce terme dans ce champ (docsearch-term.xsp?r=ISD-vol1&f=lfauteursactes
-       |lfgenreform ; « roi de France » = 205 notices au t. I). Le bouton porte le champ et le terme ; la liste est
-       construite au clic par cartulaires.customJs.js (bloc 3) depuis le TEI du tome. Remplace le lien du 2026-11-19 vers
-       la recherche plein texte (../search?mode=fulltext). -->
+  <!-- Terme de notice (type d'auteur d'acte, type de document) : bouton qui porte le champ et le terme ; la liste des notices
+       du tome qui le portent est construite au clic par cartulaires.customJs.js (bloc 3). -->
   <xsl:template match="tei:term[@type = ('auteur-acte', 'genreform')][normalize-space(.) != ''][ancestor::tei:div[@type = 'notice']]" priority="14">
     <button type="button" class="isd-terme" data-champ="{@type}" data-terme="{normalize-space(.)}"
             data-champ-libelle="{normalize-space(ancestor::tei:item[1]/preceding-sibling::tei:label[1])}"
@@ -431,7 +395,7 @@
     </button>
   </xsl:template>
 
-  <!-- 2026-11-12 (Maxime) : « URL de cette page » = adresse absolue du site public, pas un chemin relatif. -->
+  <!-- « URL de cette page » = adresse absolue du site public. -->
   <xsl:variable name="isd-site" select="'https://elec.chartes.psl.eu'"/>
 
   <xsl:template name="isd-permalien">
@@ -454,8 +418,7 @@
     </xsl:choose>
   </xsl:template>
 
-  <!-- 2026-11-16 : la « Note de l'éditeur » d'une période (label puis p[@rend='note-editeur']) est un paragraphe, pas un
-       champ : sans cela le modèle suivant affichait « note-editeur : » devant le texte (vu dans le PDF de la période). -->
+  <!-- « Note de l'éditeur » d'une période (label puis p[@rend='note-editeur']) : un paragraphe, pas un champ. -->
   <xsl:template match="tei:div[@type = 'section']/tei:p[@rend = ('note-editeur', 'note-inventaire')]" priority="15">
     <p class="p noindent {@rend}"><xsl:apply-templates/></p>
   </xsl:template>
@@ -494,8 +457,8 @@
     <li><xsl:call-template name="a"/></li>
   </xsl:template>
 
-  <!-- Rôle (25/11) : saut de page de l'Inventaire général dont l'image est sur Nakala (@facs IIIF, @corresp = manifeste
-       GitLab saint-denis-LL1189|1190|1191) : a.pb, dont dots-vue fait une vignette qui ouvre Mirador sur la vue. -->
+  <!-- Rôle : saut de page de l'Inventaire général dont l'image est sur Nakala (@facs IIIF, @corresp = manifeste) :
+       a.pb, dont dots-vue fait une vignette qui ouvre Mirador sur la vue. -->
   <xsl:template match="tei:pb[starts-with(@facs, 'https://')]" priority="21">
     <xsl:variable name="cote" select="replace(@corresp, '^.*saint-denis-LL(\d+)\.json$', 'LL $1')"/>
     <xsl:variable name="tome" select="if ($cote = 'LL 1189') then '1' else if ($cote = 'LL 1190') then '2' else '3'"/>
@@ -582,11 +545,9 @@
 
 
 
-  <!-- 24/11 : page de l'Inventaire général (LL 1189-1191) dans la visionneuse des Archives nationales (image exacte) ;
-       remplace l'image de l'ancien site (voir.html?ns=inventairejpg_N, même numérisation). Nouvel onglet. -->
-  <!-- Rôle (25/11) : renvoi vers une image Nakala du dépôt Saint-Denis (nkl.9b4el93a). Inventaire général
-       (LL 1189-1191, ex-liens SIV) : lien vers l'image, nouvel onglet ; Cartulaire blanc (LL 1157-1158,
-       ex-voir.html?ns=) : folio dépliable avec l'image IIIF. -->
+  <!-- Page de l'Inventaire général (LL 1189-1191) dans la visionneuse des Archives nationales. Nouvel onglet. -->
+  <!-- Rôle : renvoi vers une image Nakala du dépôt Saint-Denis. Inventaire général : lien vers l'image, nouvel onglet ;
+       Cartulaire blanc : folio dépliable avec l'image IIIF. -->
   <xsl:template match="tei:ref[starts-with(@target, 'https://api.nakala.fr/iiif/')]" priority="18">
     <xsl:choose>
       <xsl:when test="some $d in ('nkl.3071p6i6', 'nkl.e8ead29u', 'nkl.27fah120') satisfies contains(@target, $d)">

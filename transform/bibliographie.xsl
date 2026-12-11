@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Module générique (2026-10-15) des bibliographies, allure de la page « Références »
-  des chroniques latines : une rubrique repliable par listBibl titré (« Titre (N) »),
-  une ligne par référence, entière, l'année en gris à droite.
-  Import APRÈS hteiml : les règles du corpus gardent la priorité. Le mode « biblio-texte »
-  rend le contenu d'une référence ; un corpus le surcharge (sigle de Montferrand, liens des
-  chroniques).
--->
+<!-- Module commun des bibliographies : une rubrique repliable par listBibl titré, une ligne par référence, l'année à droite.
+     Importé après hteiml ; le mode « biblio-texte » rend le contenu d'une référence, surchargeable par le corpus. -->
 <xsl:transform version="3.0"
   xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
   xmlns="http://www.w3.org/1999/xhtml"
@@ -53,7 +47,7 @@
             <xsl:for-each select="current-group()">
               <li class="bibl">
                 <xsl:if test="@xml:id"><xsl:attribute name="id" select="@xml:id"/></xsl:if>
-                <!-- 2026-10-27 : ouvrage du même auteur que le précédent (« —— ») : un léger retrait (CSS) -->
+                <!-- Ouvrage du même auteur que le précédent (« —— ») : un léger retrait (CSS). -->
                 <xsl:if test="matches(normalize-space(string(.)), '^(—|–|--)')"><xsl:attribute name="class" select="'bibl bibl-meme-auteur'"/></xsl:if>
                 <span class="bibl-texte"><xsl:apply-templates select="." mode="biblio-texte"/></span>
                 <xsl:variable name="annee" select="bib:annee(.)"/>

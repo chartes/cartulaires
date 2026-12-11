@@ -1,33 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Tableau triable et filtrable, module commun (2026-10-13).
-     Import : <xsl:import href="tableau-filtrable.xsl"/> après le xsl:import de hteiml (un import,
-     pas un include, pour que le corpus puisse redéfinir la variable tf-prefixe) ;
-     la copie maîtresse est transform/commun/tableau-filtrable.xsl, chaque corpus en garde une
-     copie à côté de sa feuille pour que son dépôt reste autonome.
-
-     La XSL ne produit que des marqueurs (classes tf-* et attributs data-*) : aucun
-     JavaScript dans le HTML. Le comportement vit dans tableau-filtrable.js (dossier
-     commun des settings dots-vue), importé par le <corpus>.customJs.js du corpus.
-
-     Contrat HTML, tel que le script le lit :
-       div.tf-cadre                     enveloppe un tableau et sa barre
-         div.tf-barre                   barre : span.tf-compteur[data-unite], button.tf-effacer, button.tf-csv
-         table[data-csv-nom][data-csv-entetes="A|B|C"]
-           thead tr  th[aria-sort][data-type="n" si numérique] > button.tf-tri
-           thead tr.tf-filtres  td > input|select[data-col][data-k]
-               data-k : t (contient), eq (un des mots), min / max (bornes sur data-sort),
-                        num (numéros ou intervalle « 12 », « 12-15 », « de 12 à 15 », sur les mots de data-f)
-           tbody tr[data-o]             ordre d'origine (départage du tri)
-             td[data-sort][data-f]      valeur de tri ; valeur de filtre aplatie (tf:plat)
-             td[data-csv]               valeur CSV (sinon le texte affiché) ; [data-csv-plus] ajoute une colonne
-             .tf-vide                   contenu tenu pour vide dans le CSV (tiret)
-       a.tf-voir[href="…#id"]           renvoi vers une ligne d'un tableau de la page : efface les
-                                        filtres si la ligne est cachée, la surligne (dots-target) et
-                                        la place sous l'en-tête ; sinon le lien suit son cours.
-
-     Variable tf-prefixe (ou paramètre prefixe d'un appel) : ajoute aux classes tf-* les classes
-     historiques d'un corpus (tf-prefixe 'mf' : mf-barre-filtres, mf-compteur…), pour que sa CSS
-     reste valable. Le corpus la redéfinit : <xsl:variable name="tf-prefixe" select="'mf'"/>. -->
+<!-- Tableau triable et filtrable, module commun : la XSL ne produit que des classes tf-* et des attributs data-* ;
+     le comportement est dans tableau-filtrable.js (settings). tf-prefixe ajoute les classes propres d'un corpus. -->
 <xsl:stylesheet version="3.0"
   xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
   xmlns="http://www.w3.org/1999/xhtml"
@@ -83,8 +56,7 @@
     </th>
   </xsl:template>
 
-  <!-- Cellule de filtre de la ligne tr.tf-filtres.
-       type : texte (défaut), liste (options), intervalle (min, max), numeros.
+  <!-- Cellule de filtre de la ligne tr.tf-filtres. type : texte (défaut), liste, intervalle, numeros ;
        suggestions + liste (id) : datalist facultative d'un champ texte. -->
   <xsl:template name="tf-filtre">
     <xsl:param name="col"/>

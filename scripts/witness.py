@@ -10,9 +10,7 @@ TEI_NS = "http://www.tei-c.org/ns/1.0"
 NS = {"tei": TEI_NS}
 
 
-# -----------------------------
-# Utils
-# -----------------------------
+# --- Utils ---
 
 def iter_xml_files(p: Path):
     return [p] if p.is_file() else list(p.rglob("*.xml"))
@@ -68,9 +66,7 @@ def element_children(el):
     return [ch for ch in el if isinstance(ch.tag, str)]
 
 
-# -----------------------------
-# Passes
-# -----------------------------
+# --- Passes ---
 
 def pass0_count_indique_literal(tree) -> int:
     # log seulement (ne modifie rien)
@@ -270,9 +266,7 @@ def pass5_remove_redundant_hi_siglum_except_indique(tree) -> int:
     return changed
 
 
-# -----------------------------
-# IO / driver
-# -----------------------------
+# --- IO / driver ---
 
 def process_file(f: Path, inplace: bool) -> int:
     parser = etree.XMLParser(recover=True, huge_tree=True, remove_blank_text=False)
@@ -280,7 +274,7 @@ def process_file(f: Path, inplace: bool) -> int:
 
     c_indique_literal = pass0_count_indique_literal(tree)
 
-    # 1) Règle Olivier: purge @n dans indiqués
+    # 1) Purge de @n dans les indiqués
     c0 = pass1_remove_n_in_indique(tree)
 
     # 2) Normalisations hors indiqués
