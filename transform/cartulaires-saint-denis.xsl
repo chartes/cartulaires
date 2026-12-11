@@ -779,7 +779,7 @@
        Cartulaire blanc : vers l'acte édité dans la table des actes, sinon vers la page du tome dans « Images du Cartulaire blanc ». -->
   <xsl:template match="tei:ref[starts-with(@target, 'https://api.nakala.fr/iiif/')]" priority="18">
     <xsl:variable name="acte-ref" select="if (ancestor::tei:div[@xml:id = 'sd-les-textes--cartulaire-blanc--parcourir--table-des-actes'])
-        then (ancestor::tei:row[1]/tei:cell[2]//tei:ref[starts-with(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')])[1]
+        then (ancestor::tei:row[1]/tei:cell[2]//tei:ref[matches(@target, '^(beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully)\.xml#')])[1]
         else ()"/>
     <xsl:choose>
       <xsl:when test="some $d in ('nkl.3071p6i6', 'nkl.e8ead29u', 'nkl.27fah120') satisfies contains(@target, $d)">
@@ -1014,8 +1014,11 @@
       <xsl:when test="$file = 'sonzogni' and $frag != ''">
         <a class="sd-internal" href="{$sd-vers-chapitres}sonzogni?refId={$frag}"><xsl:apply-templates/></a>
       </xsl:when>
-      <xsl:when test="starts-with($file, 'ISD-vol') and starts-with($frag, 'notice')">
-        <a class="sd-inventaire" href="{$sd-vers-isd}{$file}?refId={$file}_{$frag}"><xsl:apply-templates/></a>
+      <xsl:when test="starts-with($file, 'ISD-vol') and $frag != ''">
+        <a class="sd-inventaire" href="{$sd-vers-isd}{$file}?refId={if (starts-with($frag, concat($file, '_'))) then $frag else concat($file, '_', $frag)}"><xsl:apply-templates/></a>
+      </xsl:when>
+      <xsl:when test="starts-with($file, 'ISD-vol')">
+        <a class="sd-inventaire" href="{$sd-vers-isd}{$file}"><xsl:apply-templates/></a>
       </xsl:when>
       <xsl:otherwise><xsl:apply-imports/></xsl:otherwise>
     </xsl:choose>
@@ -1027,26 +1030,6 @@
     <xsl:choose>
       <xsl:when test="contains($sd-chapitres, concat(' ', $chap, ' '))">
         <a class="sd-internal" href="{$sd-vers-chapitres}{$chap}?refId={@target}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:otherwise><xsl:apply-imports/></xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
-  <!-- Rôle : Adresse de l'ancien site d'un chapitre ou d'un acte : lien local. -->
-  <xsl:template match="tei:ref[starts-with(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')]" priority="11">
-    <xsl:variable name="path" select="substring-after(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')"/>
-    <xsl:variable name="chap" select="substring-before(concat($path, '/'), '/')"/>
-    <xsl:variable name="rest" select="translate(substring-after($path, '/'), '/', '')"/>
-    <xsl:variable name="num" select="substring-after($rest, 'acte')"/>
-    <xsl:choose>
-      <xsl:when test="contains($sd-chapitres, concat(' ', $chap, ' ')) and $rest = ''">
-        <a class="sd-internal" href="{$sd-vers-chapitres}{$chap}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:when test="contains($sd-chapitres, concat(' ', $chap, ' ')) and starts-with($rest, 'acte') and $num != '' and translate(substring($num, 1, 1), '0123456789', '') = ''
-                      and (translate($num, '0123456789', '') = ''
-                           or (string-length(translate($num, '0123456789', '')) = 1
-                               and translate(substring($num, string-length($num)), 'abcdefghijklmnopqrstuvwxyz', '') = ''))">
-        <a class="sd-internal" href="{$sd-vers-chapitres}{$chap}?refId={$chap}-{$rest}"><xsl:apply-templates/></a>
       </xsl:when>
       <xsl:otherwise><xsl:apply-imports/></xsl:otherwise>
     </xsl:choose>
@@ -1157,24 +1140,6 @@
         </a>
       </xsl:when>
       <xsl:otherwise><xsl:apply-imports/></xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
-  <!-- Rôle : Adresse d'une notice de l'Inventaire sur l'ancien site : notice locale. -->
-  <xsl:template match="tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/inventaire/tome')]" priority="14">
-    <xsl:variable name="apres" select="substring-after(@target, '/inventaire/tome')"/>
-    <xsl:variable name="tome" select="substring-before($apres, '/')"/>
-    <xsl:variable name="notice" select="substring-after($apres, '/')"/>
-    <xsl:choose>
-      <xsl:when test="$tome != '' and starts-with($notice, 'notice')">
-        <a class="sd-inventaire sd-inventaire-url" href="{$sd-vers-isd}ISD-vol{$tome}?refId=ISD-vol{$tome}_{$notice}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:when test="$tome != '' and normalize-space($notice) = ''">
-        <a class="sd-inventaire sd-inventaire-tome" href="{$sd-vers-isd}ISD-vol{$tome}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:otherwise>
-        <a class="sd-legacy-inventaire" href="{@target}" target="_blank" rel="noopener"><xsl:apply-templates/></a>
-      </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
 

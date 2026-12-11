@@ -50,6 +50,7 @@
       </langUsage>
     </profileDesc>
     <revisionDesc>
+      <change when="2026-12-11">Renvois vers l'ancien site saint-denis.enc.sorbonne.fr (notices de l'Inventaire, actes et chapitres du Cartulaire blanc) remplacés par des pointeurs fichier.xml#id ; adresses affichées remplacées par le lien public elec.chartes.psl.eu.</change>
       <change when="2026-11-24">Les pages du site quittent le projet saint-denis pour la collection « Chartes médiévales de l’abbaye de Saint-Denis » des cartulaires, avec le Cartulaire blanc et l’Inventaire général. Retirées d’ici : la partie « L’Inventaire général » (introduction, présentation, édition électronique, index des auteurs, images) et les pages « Pour l’Inventaire » du projet, passées dans les ressources inventaire-introduction, inventaire-images et inventaire-index ; « Aspects scientifiques », vide, retiré.</change>
       <change when="2026-09-25">Les cinq renvois de visionneuse de serie portent desormais en @n le nombre de pages conservees localement : 968 et 629 pour les deux tomes du Cartulaire blanc, 938, 1029 et 804 pour les trois tomes de l’Inventaire, soit 4 368 pages. Ces nombres sont un ETAT ARRETE du fonds, releve le 2026-09-24 sur le dossier d’images servi, et non un calcul : le TEI ne liste pas les folios un a un et rien ici ne permet de les recalculer. Ils remplacent un decompte que la feuille tirait du fichier compagnon saint-denis-images-locales.xml, supprime le meme jour. Le fonds etant clos, ils n’ont pas vocation a changer ; s’il s’ouvrait de nouveau, ils seraient a reprendre a la main.</change>
       <change when="2026-09-24">Refonte du sommaire selon le plan editorial du responsable scientifique : une page d'introduction generale puis quatre parties (actes du haut Moyen Age, Cartulaire blanc, Inventaire general, le projet). Les trois rubriques de navigation de l'ancien site disparaissent ; la rubrique Les images aussi, ses deux pages de feuilletage rejoignant les parties 2 et 3. Pages ecartees du sommaire regroupees dans div[@xml:id='sd-ecarte'], hors citeStructure. refsDecl adapte.</change><change when="2026-09-10">Enrichissement du teiHeader selon le modèle DoTS : title[@type=short], publisher/@ref, date/@when, idno, licence/@target, notesStmt/note[@type=citation].</change><change when="2026-09-10">Création à partir du dump structurel du site historique Saint-Denis.</change>
@@ -313,8 +314,8 @@ LL 1189, LL 1190 et LL 1191, qui vont respectivement des origines à 1224, de
                     chapitres</ref> du Cartulaire blanc signale en gras les chapitres déjà
                 disponibles, qui sont accessibles depuis la table (en cliquant sur le nom français
                 du chapitre) comme depuis un menu déroulant.</p>
-<p><hi rend="bold">L’<ref target="http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/saint-martin/">édition du chapitre de Saint-Martin-du-Tertre est effective</ref> au 20 mai 2012.</hi></p>
-<p>L’<ref target="http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/dugny/">édition du chapitre de Dugny (Université Paris X, Julien De Nauw, coord. François Bougard) est effective</ref> au 10 juin 2011.</p>
+<p><hi rend="bold">L’<ref target="saint-martin.xml">édition du chapitre de Saint-Martin-du-Tertre est effective</ref> au 20 mai 2012.</hi></p>
+<p>L’<ref target="dugny.xml">édition du chapitre de Dugny (Université Paris X, Julien De Nauw, coord. François Bougard) est effective</ref> au 10 juin 2011.</p>
 <p>L’édition des chapitres suivants est en cours :</p>
 <list type="unordered"><item>École nationale des chartes : Montmorency, Deuil, Le Pré-Saint-Gervais,
                     Cormeilles.</item><item>Université Paris X (coord. François Bougard) : Chars
@@ -345,11 +346,11 @@ LL 1189, LL 1190 et LL 1191, qui vont respectivement des origines à 1224, de
                 (un tome de l’Inventaire, un chapitre du Cartulaire blanc, un regeste, un acte)
                 puisse former seul une URL. Ainsi : </p>
 <list type="unordered"><item>Pour consulter l’édition du tome 1 de l’Inventaire taper <lb/>
-<ref target="http://saint-denis.enc.sorbonne.fr/inventaire/tome1/"><code>http://saint-denis.enc.sorbonne.fr/inventaire/tome1/</code></ref></item><item>Pour consulter l’édition du regeste 408 de l’Inventaire taper <lb/><ref target="http://saint-denis.enc.sorbonne.fr/inventaire/tome1/notice408"><code>http://saint-denis.enc.sorbonne.fr/inventaire/tome1/notice408</code></ref></item><item>Pour consulter l’édition du chapitre de Beaurain du Cartulaire blanc taper
-                        <lb/><ref target="http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/beaurain/"><code>http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/beaurain/</code></ref></item><item>Pour consulter l’édition de l’acte 12 du chapitre de Beaurain du Cartulaire
-                    blanc taper <lb/><ref target="http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/beaurain/acte12"><code>http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/beaurain/acte12</code></ref>
+<ref target="ISD-vol1.xml"><code>http://saint-denis.enc.sorbonne.fr/inventaire/tome1/</code></ref></item><item>Pour consulter l’édition du regeste 408 de l’Inventaire taper <lb/><ref target="ISD-vol1.xml#ISD-vol1_notice408"><code>http://saint-denis.enc.sorbonne.fr/inventaire/tome1/notice408</code></ref></item><item>Pour consulter l’édition du chapitre de Beaurain du Cartulaire blanc taper
+                        <lb/><ref target="beaurain.xml"><code>http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/beaurain/</code></ref></item><item>Pour consulter l’édition de l’acte 12 du chapitre de Beaurain du Cartulaire
+                    blanc taper <lb/><ref target="beaurain.xml#beaurain-acte12"><code>http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/beaurain/acte12</code></ref>
 </item><item>Pour consulter l’édition de l’acte 5 du chapitre de Saint-Martin-du-Tertre du Cartulaire
-                    blanc taper <lb/><ref target="http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/saint-martin/acte5"><code>http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/saint-martin/acte5</code></ref>
+                    blanc taper <lb/><ref target="saint-martin.xml#saint-martin-acte5"><code>http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/saint-martin/acte5</code></ref>
 </item></list>
 </div>
             </div>

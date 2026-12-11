@@ -136,16 +136,10 @@
     </article>
   </xsl:template>
 
-  <!-- Renvois de l'Inventaire d'une notice à une autre. -->
-  <xsl:template match="tei:ref[contains(@target, 'ead.html?')][contains(@target, 'c=ISD-vol')]" priority="17">
-    <!-- ead.html?c=ISD-vol1_notice139 (même tome) ou ead.html?id=ISD-vol1&c=ISD-vol1_notice635 (autre tome) -->
-    <xsl:variable name="id" select="substring-before(concat(substring-after(@target, 'c=ISD-vol'), '&amp;'), '&amp;')"/>
-    <a class="sd-internal" href="{$sd-vers-isd}ISD-vol{substring-before($id, '_')}?refId=ISD-vol{$id}"><xsl:apply-templates/></a>
-  </xsl:template>
-
-  <!-- « Indiqué : Sonzogni, n° 22 » → acte du catalogue de Sonzogni (sonzogni.xml#sonzogni_022). -->
-  <xsl:template match="tei:ref[starts-with(@target, 'sonzogni.xml#')]" priority="17">
-    <a class="sd-internal" href="{$sd-vers-sd}sonzogni?refId={substring-after(@target, '#')}"><xsl:apply-templates/></a>
+  <!-- Renvoi vers un fichier de la collection (ISD-vol1.xml#ISD-vol1_notice139, beaurain.xml#beaurain-acte1,
+       sonzogni.xml#sonzogni_022) : lien vers sa ressource, sur l'unité visée. -->
+  <xsl:template match="tei:ref[matches(@target, '^[\w-]+\.xml(#.+)?$')]" priority="17" version="3.0">
+    <a class="sd-internal" href="{$sd-vers-isd}{substring-before(@target, '.xml')}{if (contains(@target, '#')) then concat('?refId=', substring-after(@target, '#')) else ''}"><xsl:apply-templates/></a>
   </xsl:template>
 
   <!-- Références données par l'Inventaire général : les pages citées portent un <ref> vers l'image de la page
@@ -304,8 +298,7 @@
           <xsl:choose>
             <xsl:when test="normalize-space(.) = 'URL de cette page'">
               <xsl:call-template name="isd-permalien">
-                <xsl:with-param name="brut" select="normalize-space(following-sibling::tei:item[1])"/>
-                <xsl:with-param name="secours" select="following-sibling::tei:item[1]/node()"/>
+                <xsl:with-param name="url" select="normalize-space(following-sibling::tei:item[1])"/>
               </xsl:call-template>
             </xsl:when>
             <xsl:otherwise>
@@ -334,14 +327,14 @@
         | $lab/following-sibling::*[not(self::tei:label[@type = 'section'])][preceding-sibling::tei:label[@type = 'section'][1] is $lab]"/>
     <xsl:variable name="imgs" select="$cb/descendant-or-self::tei:p[contains(., 'copie figure')]//tei:ref[starts-with(@target, 'http')][matches(normalize-space(.), 'tome\s*[12]')]"/>
     <xsl:variable name="eds" as="element()*">
-      <xsl:for-each select="$cb//tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/cartulaire/tome')]">
+      <xsl:for-each select="$cb//tei:ref[matches(@target, '^(beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully)\.xml#')]">
         <xsl:variable name="rendu"><xsl:apply-templates select="."/></xsl:variable>
         <xsl:for-each select="($rendu//*:a[@href])[1]">
           <a class="sd-internal isd-lien-edition" href="{@href}" title="Édition de l'acte : {normalize-space(.)}"><xsl:value-of select="normalize-space(.)"/></a>
         </xsl:for-each>
       </xsl:for-each>
       <!-- Acte édité que la notice ne signale pas : n° 956 = Beaurain 87. -->
-      <xsl:if test="@xml:id = 'ISD-vol1_notice956' and not($cb//tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/cartulaire/tome')])">
+      <xsl:if test="@xml:id = 'ISD-vol1_notice956' and not($cb//tei:ref[matches(@target, '^(beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully)\.xml#')])">
         <a class="sd-internal isd-lien-edition" href="{$sd-vers-sd}beaurain?refId=beaurain-acte87" title="Édition de l'acte : Beaurain 87">Beaurain 87</a>
       </xsl:if>
     </xsl:variable>
@@ -383,7 +376,7 @@
   <!-- Rubrique « Correspondance avec le cartulaire blanc » : pas rendue, ses renvois sont dans les métadonnées (isd-acte-liens). -->
   <xsl:template match="tei:div[@type = 'notice']//tei:div[@type = 'related-material'][contains(lower-case(tei:head[1]), 'cartulaire blanc')]" priority="30"/>
   <xsl:template match="tei:div[@type = 'notice']//tei:p[contains(., 'existe déjà sous le')]
-                       [.//tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/cartulaire/tome')]]" priority="30"/>
+                       [.//tei:ref[matches(@target, '^(beaurain|dugny|pierrefitte|rueil|saint-martin|tremblay|ully)\.xml#')]]" priority="30"/>
 
   <!-- Terme de notice (type d'auteur d'acte, type de document) : bouton qui porte le champ et le terme ; la liste des notices
        du tome qui le portent est construite au clic par cartulaires.customJs.js (bloc 3). -->
@@ -395,27 +388,10 @@
     </button>
   </xsl:template>
 
-  <!-- « URL de cette page » = adresse absolue du site public. -->
-  <xsl:variable name="isd-site" select="'https://elec.chartes.psl.eu'"/>
-
+  <!-- « URL de cette page » : adresse publique écrite dans le TEI, affichée entre chevrons. -->
   <xsl:template name="isd-permalien">
-    <xsl:param name="brut"/>
-    <xsl:param name="secours"/>
-    <xsl:variable name="chemin"
-                  select="substring-before(concat(substring-after($brut, '/inventaire/'), '&gt;'), '&gt;')"/>
-    <xsl:variable name="tome" select="substring-before($chemin, '/')"/>
-    <xsl:variable name="unite" select="substring-after($chemin, '/')"/>
-    <xsl:variable name="vol" select="concat('ISD-vol', substring-after($tome, 'tome'))"/>
-    <xsl:choose>
-      <xsl:when test="starts-with($tome, 'tome') and $unite != ''">
-        <span class="isd-permalien">
-          <xsl:text>&lt;</xsl:text>
-          <xsl:value-of select="concat($isd-site, '/cartulaires/document/', $vol, '?refId=', $vol, '_', $unite)"/>
-          <xsl:text>&gt;</xsl:text>
-        </span>
-      </xsl:when>
-      <xsl:otherwise><xsl:apply-templates select="$secours"/></xsl:otherwise>
-    </xsl:choose>
+    <xsl:param name="url"/>
+    <span class="isd-permalien">&lt;<xsl:value-of select="$url"/>&gt;</span>
   </xsl:template>
 
   <!-- « Note de l'éditeur » d'une période (label puis p[@rend='note-editeur']) : un paragraphe, pas un champ. -->
@@ -424,17 +400,7 @@
   </xsl:template>
 
   <xsl:template match="tei:div[@type = 'section']/tei:p[@rend]" priority="14">
-    <p class="isd-section-info"><span class="isd-libelle"><xsl:value-of select="@rend"/><xsl:text> : </xsl:text></span>
-      <xsl:choose>
-        <xsl:when test="@rend = 'URL de cette page'">
-          <xsl:call-template name="isd-permalien">
-            <xsl:with-param name="brut" select="normalize-space(.)"/>
-            <xsl:with-param name="secours" select="node()"/>
-          </xsl:call-template>
-        </xsl:when>
-        <xsl:otherwise><xsl:apply-templates/></xsl:otherwise>
-      </xsl:choose>
-    </p>
+    <p class="isd-section-info"><span class="isd-libelle"><xsl:value-of select="@rend"/><xsl:text> : </xsl:text></span><xsl:apply-templates/></p>
   </xsl:template>
 
   <!-- Champs d'une période encodés en liste (label/item) et URL de l'ancien site encodée en ref : même rendu que p[@rend]. -->
@@ -443,11 +409,10 @@
       <p class="isd-section-info"><span class="isd-libelle"><xsl:value-of select="normalize-space(.)"/><xsl:text> : </xsl:text></span><xsl:apply-templates select="following-sibling::tei:item[1]/node()"/></p>
     </xsl:for-each>
   </xsl:template>
-  <xsl:template match="tei:div[@type = 'section']/tei:p[not(@rend)][count(*) = 1][tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/inventaire/')]][normalize-space(.) = normalize-space(tei:ref)]" priority="15">
+  <xsl:template match="tei:div[@type = 'section']/tei:p[not(@rend)][count(*) = 1][tei:ref[contains(@target, '/cartulaires/document/ISD-vol')]][normalize-space(.) = normalize-space(tei:ref)]" priority="15">
     <p class="isd-section-info"><span class="isd-libelle">URL de cette page : </span>
       <xsl:call-template name="isd-permalien">
-        <xsl:with-param name="brut" select="concat('&lt;', normalize-space(.), '&gt;')"/>
-        <xsl:with-param name="secours" select="node()"/>
+        <xsl:with-param name="url" select="normalize-space(.)"/>
       </xsl:call-template>
     </p>
   </xsl:template>
@@ -566,41 +531,5 @@
 
   <xsl:template match="tei:ref[@type = 'archives-nationales'][starts-with(@target, 'https://')]" priority="17">
     <a class="lien-archives-nationales" href="{@target}" target="_blank" rel="noopener" title="Voir aux Archives nationales"><xsl:apply-templates/></a>
-  </xsl:template>
-
-  <xsl:template match="tei:ref[starts-with(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')]" priority="11">
-    <xsl:variable name="path" select="substring-after(@target, 'http://saint-denis.enc.sorbonne.fr/cartulaire/tome1/')"/>
-    <xsl:variable name="chap" select="substring-before(concat($path, '/'), '/')"/>
-    <xsl:variable name="rest" select="translate(substring-after($path, '/'), '/', '')"/>
-    <xsl:variable name="num" select="substring-after($rest, 'acte')"/>
-    <xsl:choose>
-      <xsl:when test="contains($sd-chapitres, concat(' ', $chap, ' ')) and $rest = ''">
-        <a class="sd-internal" href="{$sd-vers-chapitres}{$chap}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:when test="contains($sd-chapitres, concat(' ', $chap, ' ')) and starts-with($rest, 'acte') and $num != '' and translate(substring($num, 1, 1), '0123456789', '') = ''
-                      and (translate($num, '0123456789', '') = ''
-                           or (string-length(translate($num, '0123456789', '')) = 1
-                               and translate(substring($num, string-length($num)), 'abcdefghijklmnopqrstuvwxyz', '') = ''))">
-        <a class="sd-internal" href="{$sd-vers-chapitres}{$chap}?refId={$chap}-{$rest}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:otherwise><xsl:apply-imports/></xsl:otherwise>
-    </xsl:choose>
-  </xsl:template>
-
-  <xsl:template match="tei:ref[contains(@target, 'saint-denis.enc.sorbonne.fr/inventaire/tome')]" priority="14">
-    <xsl:variable name="apres" select="substring-after(@target, '/inventaire/tome')"/>
-    <xsl:variable name="tome" select="substring-before($apres, '/')"/>
-    <xsl:variable name="notice" select="substring-after($apres, '/')"/>
-    <xsl:choose>
-      <xsl:when test="$tome != '' and starts-with($notice, 'notice')">
-        <a class="sd-inventaire sd-inventaire-url" href="{$sd-vers-isd}ISD-vol{$tome}?refId=ISD-vol{$tome}_{$notice}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:when test="$tome != '' and normalize-space($notice) = ''">
-        <a class="sd-inventaire sd-inventaire-tome" href="{$sd-vers-isd}ISD-vol{$tome}"><xsl:apply-templates/></a>
-      </xsl:when>
-      <xsl:otherwise>
-        <a class="sd-legacy-inventaire" href="{@target}" target="_blank" rel="noopener"><xsl:apply-templates/></a>
-      </xsl:otherwise>
-    </xsl:choose>
   </xsl:template>
 </xsl:transform>
