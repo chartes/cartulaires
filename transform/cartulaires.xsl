@@ -688,6 +688,10 @@
       [. is (ancestor::tei:ref[@type = 'see'][1]//text()[normalize-space()])[last()]]" priority="27" version="3.0">
     <xsl:value-of select="replace(., '\.[\s&#160;]*$', '')"/>
   </xsl:template>
+  <!-- 3. Renvoi « voir » sans @target (552 dans les deux index) : texte, pas un lien vide. -->
+  <xsl:template match="tei:ref[@type = 'see'][not(normalize-space(@target))]" priority="26">
+    <span class="see"><xsl:apply-templates/></span>
+  </xsl:template>
 
   <!-- Censier de l'Hôtel-Dieu (HDPAR-HD) : appels en exposants Unicode et paragraphes de notes deviennent des notes liées
        quand la note est dans la même entrée ; « ° » après un chiffre devient un o en exposant. -->
@@ -861,12 +865,13 @@
        </a>
      </xsl:when>
      <xsl:when test="@type = 'see'">
-       <xsl:variable name="target" select="./@target"/>
-       <!-- « SMPA-AB-01_rs_0386 » → SMPA-AB (ressource fusionnée) ; un préfixe sans tome reste inchangé. -->
-       <xsl:variable name="idDoc"  select="replace(translate(substring-before($target, '_'), '#', ''), '^([A-Z]{4,5}-[A-Z]{2})-\d+$', '$1')"/>
+       <!-- cible « #id » ou « INDEX-X.xml#id » : on garde l'id -->
+       <xsl:variable name="ancre" select="if (contains(@target, '#')) then substring-after(@target, '#') else string(@target)"/>
        <!-- Index sur une seule page (index-complet) : le renvoi vise la page de l'index, sur l'entrée. -->
-       <xsl:variable name="refId" select="translate(./@corresp, '#', '')"/>
-       <xsl:variable name="url" select="concat($document-base, $idDoc, '?refId=', $refId, $target)"/>
+       <xsl:variable name="refId" select="if (contains(@corresp, '#')) then substring-after(@corresp, '#') else string(@corresp)"/>
+       <!-- liste d'un index général → INDEX-LIEUX / INDEX-PERSONNES ; sinon « SMPA-AB-01_rs_0386 » → SMPA-AB -->
+       <xsl:variable name="idDoc" select="if (starts-with($refId, 'index_lieu_liste_')) then 'INDEX-LIEUX' else if (starts-with($refId, 'index_personne_liste_')) then 'INDEX-PERSONNES' else replace(substring-before($ancre, '_'), '^([A-Z]{4,5}-[A-Z]{2})-\d+$', '$1')"/>
+       <xsl:variable name="url" select="concat($document-base, $idDoc, '?refId=', $refId, '#', $ancre)"/>
       
        <a href="{$url}">
         <xsl:apply-templates/>

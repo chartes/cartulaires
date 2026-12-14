@@ -739,10 +739,11 @@
 
   <!-- ==== 4. Mécanismes communs : tableau filtrable (tf-*), liens vers l'ancien site, liens internes entre fragments ==== -->
 
-  <!-- Rôle : sommaire des images du Cartulaire blanc. Chaque entrée mène vers son
-       fragment éditorial (tome ou chapitre), et non directement vers la visionneuse. -->
+  <!-- Rôle : sommaire des images du Cartulaire blanc. Chaque entrée mène vers son tome, et non directement vers la
+       visionneuse. Le tome est une sous-partie de la page des images, que dots-vue ouvre en entier (editByCiteType
+       « partie ») : on vise la page, le tome en ancre (?refId=<tome> donnait une page vide). -->
   <xsl:template match="tei:div[@xml:id = 'sd-les-images--images-cb']//tei:ref[starts-with(@target, '#sd-les-images--images-cb--')]" priority="30">
-    <a class="sd-internal" href="?refId={substring-after(@target, '#')}"><xsl:apply-templates/></a>
+    <a class="sd-internal" href="?refId=sd-les-images--images-cb{@target}"><xsl:apply-templates/></a>
   </xsl:template>
 
   <!-- Rôle : Renvoi à une illustration : image dépliable, lien vers le PDF, ou mention de son absence. -->
