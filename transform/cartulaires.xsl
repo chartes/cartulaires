@@ -142,11 +142,19 @@
     <xsl:variable name="numerotees" select="$notes[not(cartu:pied-lettre(.))]/string(@id)"/>
     <xsl:variable name="appels" select="distinct-values($rendu//*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteref']/substring-after(@href, '#'))"/>
     <xsl:variable name="ordre" select="($appels[. = $numerotees], $numerotees[not(. = $appels)])"/>
+    <!-- lettres d'apparat : relettrées a, b, c… dans l'ordre des appels seulement si une même lettre revient -->
+    <xsl:variable name="lettrees" select="($notes[cartu:pied-lettre(.)], $rendu//*[local-name() = 'p'][tokenize(@class, '\s+') = 'apparatus']/*[local-name() = 'span'][tokenize(@class, '\s+') = 'note'][@id])"/>
+    <!-- note d'apparat sans appel, identique à une note appelée (même lettre, même texte) : retirée -->
+    <xsl:variable name="lettres-doublons" select="$lettrees[not(@id = $appels)][normalize-space(.) = $lettrees[@id = $appels]/normalize-space(.)]/string(@id)"/>
+    <xsl:variable name="ids-lettres" select="$lettrees[not(@id = $lettres-doublons)]/string(@id)"/>
+    <xsl:variable name="ordre-lettres" select="if (count(distinct-values($lettrees[@id = $ids-lettres]/replace(normalize-space((.//*[local-name() = 'a'])[1]), '\.$', ''))) lt count($ids-lettres)) then ($appels[. = $ids-lettres], $ids-lettres[not(. = $appels)]) else ()"/>
     <!-- une seule section de notes, la dernière : hteiml en ouvre une autre pour une note sans appel de
          l'en-tête de l'acte, qui sortait avant les autres (NDVC-AB_0003) -->
     <xsl:variable name="sections" select="$rendu//*[local-name() = 'section'][tokenize(@class, '\s+') = 'footnotes']"/>
     <xsl:apply-templates select="$rendu/node()" mode="cartu-pied">
       <xsl:with-param name="ordre" select="$ordre" tunnel="yes"/>
+      <xsl:with-param name="ordre-lettres" select="$ordre-lettres" tunnel="yes"/>
+      <xsl:with-param name="lettres-doublons" select="$lettres-doublons" tunnel="yes"/>
       <xsl:with-param name="sections" select="$sections" tunnel="yes"/>
       <xsl:with-param name="en-place" select="$en-place" tunnel="yes"/>
     </xsl:apply-templates>
@@ -155,13 +163,20 @@
     <xsl:param name="note" as="element()"/>
     <xsl:sequence select="matches(normalize-space(($note//*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteback'])[1]), '^[a-z]{1,2}\.?$')"/>
   </xsl:function>
+  <!-- rang → lettre : 1 → a … 26 → z, 27 → aa -->
+  <xsl:function name="cartu:lettre" as="xs:string" version="3.0">
+    <xsl:param name="rang" as="xs:integer"/>
+    <xsl:sequence select="if ($rang le 26) then codepoints-to-string(96 + $rang) else concat(codepoints-to-string(96 + ($rang - 1) idiv 26), codepoints-to-string(97 + ($rang - 1) mod 26))"/>
+  </xsl:function>
   <xsl:template match="@* | node()" mode="cartu-pied">
     <xsl:copy><xsl:apply-templates select="@* | node()" mode="cartu-pied"/></xsl:copy>
   </xsl:template>
   <!-- appel d'une note numérotée : nouveau numéro -->
   <xsl:template match="*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteref']" mode="cartu-pied" version="3.0">
     <xsl:param name="ordre" tunnel="yes" as="xs:string*"/>
+    <xsl:param name="ordre-lettres" tunnel="yes" as="xs:string*"/>
     <xsl:variable name="rang" select="index-of($ordre, substring-after(@href, '#'))[1]"/>
+    <xsl:variable name="rang-lettre" select="index-of($ordre-lettres, substring-after(@href, '#'))[1]"/>
     <xsl:choose>
       <xsl:when test="exists($rang)">
         <xsl:copy>
@@ -169,11 +184,18 @@
           <sup><xsl:value-of select="$rang"/></sup>
         </xsl:copy>
       </xsl:when>
+      <xsl:when test="exists($rang-lettre)">
+        <xsl:copy>
+          <xsl:copy-of select="@*"/>
+          <sup><xsl:value-of select="cartu:lettre($rang-lettre)"/></sup>
+        </xsl:copy>
+      </xsl:when>
       <xsl:otherwise><xsl:next-match/></xsl:otherwise>
     </xsl:choose>
   </xsl:template>
   <xsl:template match="*[local-name() = 'section'][tokenize(@class, '\s+') = 'footnotes']" mode="cartu-pied" version="3.0">
     <xsl:param name="ordre" tunnel="yes" as="xs:string*"/>
+    <xsl:param name="ordre-lettres" tunnel="yes" as="xs:string*"/>
     <xsl:param name="sections" tunnel="yes" as="element()*"/>
     <xsl:param name="en-place" tunnel="yes" as="xs:string*"/>
     <xsl:variable name="tout" select="$sections//*[local-name() = ('aside', 'div')][tokenize(@class, '\s+') = 'note'][@id]"/>
@@ -190,8 +212,9 @@
           <xsl:apply-templates select="$micy/node()" mode="cartu-pied"/>
           <xsl:for-each select="$apparat">
             <xsl:variable name="retour" select="(.//*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteback'])[1]"/>
+            <xsl:variable name="rang-lettre" select="index-of($ordre-lettres, string(@id))[1]"/>
             <span class="note" id="{@id}">
-              <a class="" href="{$retour/@href}"><xsl:value-of select="replace(normalize-space($retour), '\.$', '')"/></a>
+              <a class="" href="{$retour/@href}"><xsl:value-of select="if (exists($rang-lettre)) then cartu:lettre($rang-lettre) else replace(normalize-space($retour), '\.$', '')"/></a>
               <xsl:text> </xsl:text>
               <xsl:for-each select="node()[not(. is $retour)]">
                 <xsl:choose>
@@ -214,6 +237,19 @@
       </xsl:for-each>
     </xsl:copy>
     </xsl:if>
+  </xsl:template>
+  <xsl:template match="*[local-name() = 'p'][tokenize(@class, '\s+') = 'apparatus']/*[local-name() = 'span'][tokenize(@class, '\s+') = 'note'][@id]" mode="cartu-pied" version="3.0">
+    <xsl:param name="lettres-doublons" tunnel="yes" as="xs:string*"/>
+    <xsl:if test="not(@id = $lettres-doublons)"><xsl:next-match/></xsl:if>
+  </xsl:template>
+  <!-- lettre affichée dans une note d'apparat déjà rangée dans p.apparatus -->
+  <xsl:template match="*[local-name() = 'p'][tokenize(@class, '\s+') = 'apparatus']/*[local-name() = 'span'][tokenize(@class, '\s+') = 'note'][@id]/*[local-name() = 'a'][1]" mode="cartu-pied" version="3.0">
+    <xsl:param name="ordre-lettres" tunnel="yes" as="xs:string*"/>
+    <xsl:variable name="rang-lettre" select="index-of($ordre-lettres, string(../@id))[1]"/>
+    <xsl:copy>
+      <xsl:copy-of select="@*"/>
+      <xsl:value-of select="if (exists($rang-lettre)) then cartu:lettre($rang-lettre) else string(.)"/>
+    </xsl:copy>
   </xsl:template>
   <!-- numéro affiché dans la note -->
   <xsl:template match="*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteback']" mode="cartu-pied" version="3.0">
