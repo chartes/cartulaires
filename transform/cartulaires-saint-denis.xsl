@@ -929,6 +929,11 @@
     </xsl:analyze-string>
   </xsl:template>
 
+  <!-- Ancienne page « parcourir » de l'Inventaire général : ouverture du premier volume. -->
+  <xsl:template match="tei:ref[@target = '#sd-les-textes--inventaire--parcourir']" priority="60">
+    <a href="{$elec-base}/cartulaires/document/ISD-vol1"><xsl:apply-templates/></a>
+  </xsl:template>
+
   <!-- Rôle : Lien vers le Du Cange de l'ancien site : vers le Du Cange de l'ÉLEC. -->
   <xsl:template match="tei:ref[contains(@target, 'ducange.enc.sorbonne.fr/')]" priority="14">
     <xsl:variable name="cible" select="substring-after(@target, 'ducange.enc.sorbonne.fr/')"/>

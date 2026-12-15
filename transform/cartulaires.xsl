@@ -71,7 +71,7 @@
 
   <xsl:template match="tei:note" priority="40" version="3.0">
     <xsl:variable name="n"><xsl:call-template name="note-n"/></xsl:variable>
-    <xsl:variable name="lettre" select="matches(normalize-space($n), '^[a-z]{1,2}$')"/>
+    <xsl:variable name="lettre" select="matches(normalize-space($n), '^[a-z]+$')"/>
     <xsl:variable name="premiere" select="if (@n) then cartu:note-premiere(.) else ()" xmlns:cartu="urn:cartu"/>
     <xsl:choose>
       <xsl:when test="$lettre or exists($premiere)">
@@ -157,11 +157,19 @@
       <xsl:with-param name="lettres-doublons" select="$lettres-doublons" tunnel="yes"/>
       <xsl:with-param name="sections" select="$sections" tunnel="yes"/>
       <xsl:with-param name="en-place" select="$en-place" tunnel="yes"/>
+      <xsl:with-param name="ids-appels" select="$rendu//*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteref']/string(@id)" tunnel="yes"/>
     </xsl:apply-templates>
   </xsl:template>
   <xsl:function name="cartu:pied-lettre" as="xs:boolean" version="3.0">
     <xsl:param name="note" as="element()"/>
-    <xsl:sequence select="matches(normalize-space(($note//*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteback'])[1]), '^[a-z]{1,2}\.?$')"/>
+    <xsl:sequence select="matches(normalize-space(($note//*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteback'])[1]), '^[a-z]+\.?$')"/>
+  </xsl:function>
+  <!-- Retour d'une note à son appel : l'adresse du TEI si un appel la porte, sinon l'appel « id de la note_ ». -->
+  <xsl:function name="cartu:retour" as="xs:string" version="3.0">
+    <xsl:param name="href" as="xs:string"/>
+    <xsl:param name="id" as="xs:string"/>
+    <xsl:param name="ids-appels" as="xs:string*"/>
+    <xsl:sequence select="if (not(substring-after($href, '#') = $ids-appels) and concat($id, '_') = $ids-appels) then concat('#', $id, '_') else $href"/>
   </xsl:function>
   <!-- rang → lettre : 1 → a … 26 → z, 27 → aa -->
   <xsl:function name="cartu:lettre" as="xs:string" version="3.0">
@@ -198,6 +206,7 @@
     <xsl:param name="ordre-lettres" tunnel="yes" as="xs:string*"/>
     <xsl:param name="sections" tunnel="yes" as="element()*"/>
     <xsl:param name="en-place" tunnel="yes" as="xs:string*"/>
+    <xsl:param name="ids-appels" tunnel="yes" as="xs:string*"/>
     <xsl:variable name="tout" select="$sections//*[local-name() = ('aside', 'div')][tokenize(@class, '\s+') = 'note'][@id]"/>
     <xsl:variable name="notes" select="$tout[not(@id = $en-place)]"/>
     <xsl:variable name="apparat" select="$notes[cartu:pied-lettre(.)]"/>
@@ -214,7 +223,7 @@
             <xsl:variable name="retour" select="(.//*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteback'])[1]"/>
             <xsl:variable name="rang-lettre" select="index-of($ordre-lettres, string(@id))[1]"/>
             <span class="note" id="{@id}">
-              <a class="" href="{$retour/@href}"><xsl:value-of select="if (exists($rang-lettre)) then cartu:lettre($rang-lettre) else replace(normalize-space($retour), '\.$', '')"/></a>
+              <a class="" href="{cartu:retour(string($retour/@href), string(@id), $ids-appels)}"><xsl:value-of select="if (exists($rang-lettre)) then cartu:lettre($rang-lettre) else replace(normalize-space($retour), '\.$', '')"/></a>
               <xsl:text> </xsl:text>
               <xsl:for-each select="node()[not(. is $retour)]">
                 <xsl:choose>
@@ -254,9 +263,15 @@
   <!-- numéro affiché dans la note -->
   <xsl:template match="*[local-name() = 'a'][tokenize(@class, '\s+') = 'noteback']" mode="cartu-pied" version="3.0">
     <xsl:param name="ordre" tunnel="yes" as="xs:string*"/>
-    <xsl:variable name="rang" select="index-of($ordre, string(ancestor::*[local-name() = ('aside', 'div')][tokenize(@class, '\s+') = 'note'][@id][1]/@id))[1]"/>
+    <xsl:param name="ids-appels" tunnel="yes" as="xs:string*"/>
+    <xsl:variable name="id" select="string(ancestor::*[local-name() = ('aside', 'div')][tokenize(@class, '\s+') = 'note'][@id][1]/@id)"/>
+    <xsl:variable name="rang" select="index-of($ordre, $id)[1]"/>
     <xsl:copy>
-      <xsl:copy-of select="@*"/>
+      <xsl:copy-of select="@* except @href"/>
+      <!-- note de renvoi, sans appel par nature : numéro sans lien -->
+      <xsl:if test="not(ancestor::*[tokenize(@class, '\s+') = 'renvoi']) or concat($id, '_') = $ids-appels">
+        <xsl:attribute name="href" select="cartu:retour(string(@href), $id, $ids-appels)"/>
+      </xsl:if>
       <xsl:value-of select="if (exists($rang)) then concat($rang, '. ') else string(.)"/>
     </xsl:copy>
   </xsl:template>
@@ -362,10 +377,10 @@
     <xsl:param name="pb" select="$cont//tei:pb[@n][not(@ed)]"/>
     <xsl:variable name="notes">
       <xsl:variable name="apparatus">
-        <xsl:for-each select="$cont//(tei:app | tei:note[@type = 'n1' or (string-length(normalize-space(@n)) = 1 and contains('abcdefghijklmnopqrstuvwxyz', normalize-space(@n)))])">
+        <xsl:for-each select="$cont//(tei:app | tei:note[@type = 'n1' or matches(normalize-space(@n), '^[a-z]+$')])">
           <xsl:choose>
             <!-- Variante de Micy : la lettre, puis le texte (sans la virgule de note-inline). -->
-            <xsl:when test="self::tei:note[@type = 'n1' or (string-length(normalize-space(@n)) = 1 and contains('abcdefghijklmnopqrstuvwxyz', normalize-space(@n)))]">
+            <xsl:when test="self::tei:note[@type = 'n1' or matches(normalize-space(@n), '^[a-z]+$')]">
               <xsl:variable name="id"><xsl:call-template name="id"/></xsl:variable>
               <span class="note" id="{$id}"><a class="" href="#{$id}_"><xsl:call-template name="note-n"/></a><xsl:text> </xsl:text><xsl:apply-templates select="if (count(*) = 1 and tei:p and normalize-space(string-join(text(), '')) = '') then tei:p/node() else node()"/></span>
               <xsl:text> </xsl:text>
@@ -800,8 +815,19 @@
     <xsl:next-match/>
     <xsl:text> </xsl:text>
   </xsl:template>
-  <!-- « voir » à plusieurs cibles (homonymes) ou sans page de lettre (@corresp) : texte sans lien. -->
-  <xsl:template match="tei:ref[@type = 'see'][normalize-space(@target)][contains(normalize-space(@target), ' ') or not(@corresp)]" priority="26">
+  <!-- Rappel d'une note déjà appelée dans l'acte : même numéro, vers la même note. -->
+  <xsl:template match="tei:ref[@type = 'note-ref'][starts-with(@target, '#')]" priority="40">
+    <a class="noteref" href="{@target}"><sup><xsl:value-of select="replace(id(substring(@target, 2))/@n, '^.*_', '')"/></sup></a>
+  </xsl:template>
+  <!-- Sans cible, ou vers l'acte 1 de l'hôtel-Dieu de Pontoise, en commentaire dans le TEI : texte sans lien. -->
+  <xsl:template match="tei:ref[@target = ('', '#HDPO-HD_0001')]" priority="40"><xsl:apply-templates/></xsl:template>
+  <!-- Section de la note liminaire de Saint-Magloire : la page est la partie entière, la section sert d'ancre. -->
+  <xsl:template match="tei:ref[matches(@target, '^#SMPA-AB-01_front_0004_')]" priority="40">
+    <a href="SMPA-AB?refId=SMPA-AB-01_front_0004{@target}"><xsl:apply-templates/></a>
+  </xsl:template>
+  <!-- « voir » à plusieurs cibles (homonymes) ou sans page de lettre (@corresp) : texte sans lien.
+       Saint-Magloire, tome I : homonymes voisins dans la même lettre, lien vers le premier. -->
+  <xsl:template match="tei:ref[@type = 'see'][normalize-space(@target)][not(@corresp) or contains(normalize-space(@target), ' ') and not(contains(@target, '#SMPA-AB-01_'))]" priority="26">
     <xsl:apply-templates/>
   </xsl:template>
 
@@ -865,8 +891,8 @@
        </a>
      </xsl:when>
      <xsl:when test="@type = 'see'">
-       <!-- cible « #id » ou « INDEX-X.xml#id » : on garde l'id -->
-       <xsl:variable name="ancre" select="if (contains(@target, '#')) then substring-after(@target, '#') else string(@target)"/>
+       <!-- cible « #id » ou « INDEX-X.xml#id », la première s'il y en a plusieurs : on garde l'id -->
+       <xsl:variable name="ancre" select="replace(tokenize(normalize-space(@target), ' ')[1], '^.*#', '')"/>
        <!-- Index sur une seule page (index-complet) : le renvoi vise la page de l'index, sur l'entrée. -->
        <xsl:variable name="refId" select="if (contains(@corresp, '#')) then substring-after(@corresp, '#') else string(@corresp)"/>
        <!-- liste d'un index général → INDEX-LIEUX / INDEX-PERSONNES ; sinon « SMPA-AB-01_rs_0386 » → SMPA-AB -->
