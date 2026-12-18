@@ -1,0 +1,543 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rng:grammar
+  xmlns:rng="http://relaxng.org/ns/structure/1.0"
+  xmlns:a="http://relaxng.org/ns/compatibility/annotations/1.0"
+  xmlns="http://www.w3.org/1999/xhtml"
+  datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes"
+  ns="http://www.tei-c.org/ns/1.0"
+  xml:lang="fr"
+>
+  <a:documentation>
+    <h1 id="inventaire-saint-denis.rng">Inventaire général des chartes de Saint-Denis (ISD-vol1 à ISD-vol3), schéma de balisage</h1>
+    <p>Schéma fermé des trois tomes de l'Inventaire général (Archives nationales, LL 1189-1191) : seuls les éléments, attributs
+    et valeurs employés par les trois fichiers sont admis. Les contraintes qui portent sur plusieurs éléments à la fois
+    (identifiants, renvois, bornes des dates) sont dans <a href="inventaire-saint-denis.sch">inventaire-saint-denis.sch</a>.</p>
+    <p>Validation : <code>java -jar jing.jar schema/inventaire-saint-denis.rng data/saint-denis-cartulaire-blanc/inventaire-general/ISD-vol*.xml</code>,
+    puis pour le Schematron, Saxon dans le chemin de classes :
+    <code>java -cp "jing.jar;saxon-he.jar" com.thaiopensource.relaxng.util.Driver schema/inventaire-saint-denis.sch …ISD-vol*.xml</code>.
+    Dans oXygen, les deux schémas sont associés aux fichiers par leurs <code>&lt;?xml-model?&gt;</code>.</p>
+  </a:documentation>
+
+  <rng:start>
+    <rng:ref name="TEI"/>
+  </rng:start>
+
+  <!-- ============================================================ -->
+  <!-- Document et en-tête                                          -->
+  <!-- ============================================================ -->
+
+  <rng:define name="TEI">
+    <rng:element name="TEI">
+      <a:documentation>Un tome de l'Inventaire ; <code>@xml:id</code> = ISD-vol1, ISD-vol2 ou ISD-vol3.</a:documentation>
+      <rng:attribute name="xml:id">
+        <rng:data type="ID">
+          <rng:param name="pattern">ISD-vol[1-3]</rng:param>
+        </rng:data>
+      </rng:attribute>
+      <rng:ref name="teiHeader"/>
+      <rng:element name="text">
+        <rng:element name="body">
+          <rng:oneOrMore>
+            <rng:ref name="section"/>
+          </rng:oneOrMore>
+        </rng:element>
+      </rng:element>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="teiHeader">
+    <rng:element name="teiHeader">
+      <rng:element name="fileDesc">
+        <rng:element name="titleStmt">
+          <rng:element name="title"><rng:text/></rng:element>
+          <rng:element name="respStmt">
+            <rng:element name="resp"><rng:text/></rng:element>
+            <rng:element name="name"><rng:text/></rng:element>
+          </rng:element>
+        </rng:element>
+        <rng:element name="publicationStmt">
+          <rng:element name="publisher">
+            <rng:attribute name="ref"><rng:data type="anyURI"/></rng:attribute>
+            <rng:text/>
+          </rng:element>
+          <rng:element name="date"><rng:data type="gYear"/></rng:element>
+          <rng:element name="availability">
+            <rng:element name="licence">
+              <rng:attribute name="target"><rng:data type="anyURI"/></rng:attribute>
+              <rng:text/>
+            </rng:element>
+          </rng:element>
+        </rng:element>
+        <rng:element name="sourceDesc">
+          <rng:element name="p"><rng:text/></rng:element>
+        </rng:element>
+      </rng:element>
+      <rng:element name="encodingDesc">
+        <rng:ref name="refsDecl"/>
+      </rng:element>
+      <rng:element name="profileDesc">
+        <rng:element name="creation">
+          <rng:element name="date">
+            <rng:attribute name="from"><rng:data type="gYear"/></rng:attribute>
+            <rng:attribute name="to"><rng:data type="gYear"/></rng:attribute>
+            <rng:text/>
+          </rng:element>
+        </rng:element>
+        <rng:element name="langUsage">
+          <rng:oneOrMore>
+            <rng:element name="language">
+              <rng:attribute name="ident">
+                <rng:choice><rng:value>fre</rng:value><rng:value>lat</rng:value></rng:choice>
+              </rng:attribute>
+              <rng:text/>
+            </rng:element>
+          </rng:oneOrMore>
+        </rng:element>
+      </rng:element>
+      <rng:element name="revisionDesc">
+        <rng:oneOrMore>
+          <rng:element name="change">
+            <rng:attribute name="when"><rng:data type="date"/></rng:attribute>
+            <rng:optional><rng:attribute name="n"/></rng:optional>
+            <rng:text/>
+          </rng:element>
+        </rng:oneOrMore>
+      </rng:element>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="refsDecl">
+    <rng:element name="refsDecl">
+      <a:documentation>Niveaux citables pour DoTS : périodes (div de type section), puis notices.</a:documentation>
+      <rng:attribute name="n"/>
+      <rng:element name="citeStructure">
+        <rng:attribute name="unit"><rng:value>periode</rng:value></rng:attribute>
+        <rng:attribute name="match"><rng:value>/TEI/text/body/div[@type='section']</rng:value></rng:attribute>
+        <rng:attribute name="use"><rng:value>@xml:id</rng:value></rng:attribute>
+        <rng:ref name="citeData"/>
+        <rng:element name="citeStructure">
+          <rng:attribute name="unit"><rng:value>notice</rng:value></rng:attribute>
+          <rng:attribute name="match"><rng:value>div[@type='notice']</rng:value></rng:attribute>
+          <rng:attribute name="use"><rng:value>@xml:id</rng:value></rng:attribute>
+          <rng:ref name="citeData"/>
+        </rng:element>
+      </rng:element>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="citeData">
+    <rng:element name="citeData">
+      <rng:attribute name="property"><rng:value>dct:title</rng:value></rng:attribute>
+      <rng:attribute name="use"><rng:value>normalize-space(head[1])</rng:value></rng:attribute>
+    </rng:element>
+  </rng:define>
+
+  <!-- ============================================================ -->
+  <!-- Périodes et notices                                          -->
+  <!-- ============================================================ -->
+
+  <rng:define name="section">
+    <rng:element name="div">
+      <a:documentation>Période (« Années 1201-1210 ») : titre, notice générale facultative, notes de l'éditeur, notices.</a:documentation>
+      <rng:attribute name="type"><rng:value>section</rng:value></rng:attribute>
+      <rng:attribute name="xml:id"><rng:data type="ID"/></rng:attribute>
+      <rng:ref name="head"/>
+      <rng:optional><rng:ref name="gloss"/></rng:optional>
+      <rng:zeroOrMore><rng:ref name="p"/></rng:zeroOrMore>
+      <rng:oneOrMore><rng:ref name="notice"/></rng:oneOrMore>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="notice">
+    <rng:element name="div">
+      <a:documentation>Notice de l'Inventaire. <code>@n</code> reprend le numéro de l'Inventaire tel qu'il est écrit
+      (« 3 bis », « notice non numérotée », « 1898 [numérotée par erreur 1890] »). Ordre des rubriques : données de la notice,
+      notes de l'éditeur, regeste, correspondance avec le Cartulaire blanc, références, notes de fin de notice.</a:documentation>
+      <rng:attribute name="type"><rng:value>notice</rng:value></rng:attribute>
+      <rng:attribute name="xml:id">
+        <rng:data type="ID">
+          <rng:param name="pattern">ISD-vol[1-3]_notice(nn)?[0-9]+(bis|ter|quater)?</rng:param>
+        </rng:data>
+      </rng:attribute>
+      <rng:attribute name="n"/>
+      <rng:optional><rng:ref name="pb"/></rng:optional>
+      <rng:ref name="head"/>
+      <rng:ref name="gloss"/>
+      <rng:optional><rng:ref name="editorial-note"/></rng:optional>
+      <rng:oneOrMore><rng:ref name="regeste"/></rng:oneOrMore>
+      <rng:optional><rng:ref name="related-material"/></rng:optional>
+      <rng:optional><rng:ref name="references-inventaire"/></rng:optional>
+      <rng:optional><rng:ref name="editorial-note"/></rng:optional>
+      <rng:zeroOrMore><rng:ref name="inventory-note"/></rng:zeroOrMore>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="pb">
+    <rng:element name="pb">
+      <a:documentation>Page du manuscrit où commence la notice : image Nakala (<code>@facs</code>) et manifeste IIIF du tome (<code>@corresp</code>).</a:documentation>
+      <rng:attribute name="n"/>
+      <rng:attribute name="facs"><rng:data type="anyURI"/></rng:attribute>
+      <rng:attribute name="corresp"><rng:data type="anyURI"/></rng:attribute>
+      <rng:empty/>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="head">
+    <rng:element name="head"><rng:text/></rng:element>
+  </rng:define>
+
+  <!-- Données de la notice : libellé, puis valeur -->
+  <rng:define name="gloss">
+    <rng:element name="list">
+      <a:documentation>Champs de la notice, dans l'ordre de l'ancien site ; les libellés sont fermés.</a:documentation>
+      <rng:attribute name="type"><rng:value>gloss</rng:value></rng:attribute>
+      <rng:oneOrMore>
+        <rng:ref name="label"/>
+        <rng:element name="item"><rng:ref name="contenu-champ"/></rng:element>
+      </rng:oneOrMore>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="label">
+    <rng:element name="label">
+      <rng:choice>
+        <rng:group>
+          <a:documentation>Champ annexe de l'EAD, gardé sous son nom d'origine.</a:documentation>
+          <rng:attribute name="type"><rng:value>mention</rng:value></rng:attribute>
+          <rng:choice>
+            <rng:value>ENC</rng:value>
+            <rng:value>enc</rng:value>
+            <rng:value>confirmation</rng:value>
+            <rng:value>nst</rng:value>
+            <rng:value>confirmation nst</rng:value>
+            <rng:value>nst confirmation</rng:value>
+          </rng:choice>
+        </rng:group>
+        <rng:choice>
+          <rng:value>Notice numéro</rng:value>
+          <rng:value>Millésime porté sur l’Inventaire</rng:value>
+          <rng:value>Date revue par l’éditeur</rng:value>
+          <rng:value>Dates revues par l’éditeur</rng:value>
+          <rng:value>Dates</rng:value>
+          <rng:value>Regeste bref</rng:value>
+          <rng:value>Description matérielle</rng:value>
+          <rng:value>Types de documents</rng:value>
+          <rng:value>Type(s) d’auteur d’acte</rng:value>
+          <rng:value>Édition réalisée d’après</rng:value>
+          <rng:value>URL de cette page</rng:value>
+        </rng:choice>
+      </rng:choice>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="contenu-champ">
+    <rng:mixed>
+      <rng:zeroOrMore>
+        <rng:choice>
+          <rng:ref name="date"/>
+          <rng:ref name="term"/>
+          <rng:ref name="idno"/>
+          <rng:ref name="ref"/>
+          <rng:ref name="hi"/>
+        </rng:choice>
+      </rng:zeroOrMore>
+    </rng:mixed>
+  </rng:define>
+
+  <!-- Rubriques -->
+  <rng:define name="regeste">
+    <rng:element name="div">
+      <rng:attribute name="type"><rng:value>regeste</rng:value></rng:attribute>
+      <rng:attribute name="xml:id"><rng:data type="ID"/></rng:attribute>
+      <rng:element name="head"><rng:value>Édition du regeste</rng:value></rng:element>
+      <rng:oneOrMore><rng:ref name="p"/></rng:oneOrMore>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="related-material">
+    <rng:element name="div">
+      <a:documentation>Correspondance avec le Cartulaire blanc et les autres éditions (renvois en ref).</a:documentation>
+      <rng:attribute name="type"><rng:value>related-material</rng:value></rng:attribute>
+      <rng:element name="head"><rng:value>Correspondance avec le cartulaire blanc</rng:value></rng:element>
+      <rng:oneOrMore><rng:ref name="p"/></rng:oneOrMore>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="references-inventaire">
+    <rng:element name="div">
+      <rng:attribute name="type"><rng:value>bibliography</rng:value></rng:attribute>
+      <rng:attribute name="subtype"><rng:value>references-inventaire</rng:value></rng:attribute>
+      <rng:attribute name="xml:id"><rng:data type="ID"/></rng:attribute>
+      <rng:element name="head"><rng:value>Références données par l’Inventaire général</rng:value></rng:element>
+      <rng:ref name="liste-references"/>
+      <rng:optional>
+        <rng:element name="div">
+          <rng:attribute name="type"><rng:value>bibliography</rng:value></rng:attribute>
+          <rng:attribute name="subtype"><rng:value>references-editeur</rng:value></rng:attribute>
+          <rng:element name="head"><rng:value>Références ajoutées par l’éditeur</rng:value></rng:element>
+          <rng:ref name="liste-references"/>
+        </rng:element>
+      </rng:optional>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="liste-references">
+    <rng:element name="list">
+      <rng:attribute name="type"><rng:value>bibliography</rng:value></rng:attribute>
+      <rng:oneOrMore>
+        <rng:element name="item"><rng:ref name="bibl"/></rng:element>
+      </rng:oneOrMore>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="editorial-note">
+    <rng:element name="div">
+      <rng:attribute name="type"><rng:value>editorial-note</rng:value></rng:attribute>
+      <rng:optional>
+        <rng:element name="head"><rng:value>Notes de l’éditeur</rng:value></rng:element>
+      </rng:optional>
+      <rng:oneOrMore><rng:ref name="p"/></rng:oneOrMore>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="inventory-note">
+    <rng:element name="div">
+      <rng:attribute name="type"><rng:value>inventory-note</rng:value></rng:attribute>
+      <rng:attribute name="xml:id"><rng:data type="ID"/></rng:attribute>
+      <rng:element name="head"><rng:value>Autres informations portées en fin de notice dans l’inventaire</rng:value></rng:element>
+      <rng:oneOrMore><rng:ref name="p"/></rng:oneOrMore>
+    </rng:element>
+  </rng:define>
+
+  <!-- ============================================================ -->
+  <!-- Texte                                                         -->
+  <!-- ============================================================ -->
+
+  <rng:define name="p">
+    <rng:element name="p">
+      <rng:optional>
+        <rng:attribute name="rend"><rng:value>note-editeur</rng:value></rng:attribute>
+      </rng:optional>
+      <rng:mixed>
+        <rng:zeroOrMore>
+          <rng:choice>
+            <rng:ref name="persName"/>
+            <rng:ref name="placeName"/>
+            <rng:ref name="date"/>
+            <rng:ref name="measure"/>
+            <rng:ref name="hi"/>
+            <rng:ref name="ref"/>
+            <rng:ref name="foreign"/>
+            <rng:ref name="term"/>
+            <rng:ref name="note"/>
+            <rng:element name="list">
+              <a:documentation>Renvois aux actes édités (Cartulaire blanc, Sonzogni), un par item.</a:documentation>
+              <rng:oneOrMore>
+                <rng:element name="item"><rng:ref name="contenu-champ"/></rng:element>
+              </rng:oneOrMore>
+            </rng:element>
+          </rng:choice>
+        </rng:zeroOrMore>
+      </rng:mixed>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="note">
+    <rng:element name="note">
+      <a:documentation>Note de l'éditeur ou de l'Inventaire manuscrit, à son appel ; <code>@n</code> = appel d'origine.</a:documentation>
+      <rng:attribute name="type">
+        <rng:choice><rng:value>editeur</rng:value><rng:value>inventaire</rng:value></rng:choice>
+      </rng:attribute>
+      <rng:attribute name="n"/>
+      <rng:mixed>
+        <rng:zeroOrMore>
+          <rng:choice>
+            <rng:ref name="persName"/>
+            <rng:ref name="placeName"/>
+            <rng:ref name="date"/>
+            <rng:ref name="measure"/>
+            <rng:ref name="hi"/>
+            <rng:ref name="ref"/>
+          </rng:choice>
+        </rng:zeroOrMore>
+      </rng:mixed>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="bibl">
+    <rng:element name="bibl">
+      <rng:mixed>
+        <rng:zeroOrMore>
+          <rng:choice>
+            <rng:ref name="term"/>
+            <rng:ref name="hi"/>
+            <rng:ref name="ref"/>
+            <rng:element name="biblScope">
+              <rng:attribute name="unit">
+                <rng:choice><rng:value>page</rng:value><rng:value>number</rng:value><rng:value>volume</rng:value></rng:choice>
+              </rng:attribute>
+              <rng:mixed><rng:zeroOrMore><rng:ref name="ref"/></rng:zeroOrMore></rng:mixed>
+            </rng:element>
+          </rng:choice>
+        </rng:zeroOrMore>
+      </rng:mixed>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="date">
+    <rng:element name="date">
+      <a:documentation>Date : <code>@when</code>, ou bornes <code>@notBefore</code>/<code>@notAfter</code>, ou rien quand la forme
+      ne se normalise pas (« 630 ou 635 ») ; <code>@cert</code> pour une date déduite.</a:documentation>
+      <rng:optional>
+        <rng:choice>
+          <rng:attribute name="when"><rng:ref name="date-iso"/></rng:attribute>
+          <rng:group>
+            <rng:attribute name="notBefore"><rng:ref name="date-iso"/></rng:attribute>
+            <rng:attribute name="notAfter"><rng:ref name="date-iso"/></rng:attribute>
+          </rng:group>
+        </rng:choice>
+      </rng:optional>
+      <rng:optional>
+        <rng:attribute name="cert"><rng:value>medium</rng:value></rng:attribute>
+      </rng:optional>
+      <rng:mixed>
+        <rng:zeroOrMore>
+          <rng:choice><rng:ref name="hi"/><rng:ref name="date"/></rng:choice>
+        </rng:zeroOrMore>
+      </rng:mixed>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="date-iso">
+    <a:documentation>Année, mois ou jour, sur quatre chiffres d'année (« 0620 »).</a:documentation>
+    <rng:data type="string">
+      <rng:param name="pattern">[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?</rng:param>
+    </rng:data>
+  </rng:define>
+
+  <rng:define name="measure">
+    <rng:element name="measure">
+      <rng:attribute name="unit">
+        <rng:choice>
+          <rng:value>arpent</rng:value>
+          <rng:value>boisseau</rng:value>
+          <rng:value>charretée</rng:value>
+          <rng:value>charrue</rng:value>
+          <rng:value>denier</rng:value>
+          <rng:value>écu</rng:value>
+          <rng:value>journal</rng:value>
+          <rng:value>livre</rng:value>
+          <rng:value>maille</rng:value>
+          <rng:value>marc</rng:value>
+          <rng:value>mine</rng:value>
+          <rng:value>minot</rng:value>
+          <rng:value>modius</rng:value>
+          <rng:value>muid</rng:value>
+          <rng:value>obole</rng:value>
+          <rng:value>perche</rng:value>
+          <rng:value>pied</rng:value>
+          <rng:value>pinte</rng:value>
+          <rng:value>poinçon</rng:value>
+          <rng:value>pot</rng:value>
+          <rng:value>quarte</rng:value>
+          <rng:value>quartier</rng:value>
+          <rng:value>setier</rng:value>
+          <rng:value>sou</rng:value>
+          <rng:value>toise</rng:value>
+        </rng:choice>
+      </rng:attribute>
+      <rng:optional>
+        <rng:attribute name="quantity"><rng:data type="decimal"/></rng:attribute>
+      </rng:optional>
+      <rng:text/>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="hi">
+    <rng:element name="hi">
+      <a:documentation>Mise en forme de l'ancien site ; <code>large</code> = mots latins en gros caractères.</a:documentation>
+      <rng:attribute name="rend">
+        <rng:choice>
+          <rng:value>large</rng:value>
+          <rng:value>sup</rng:value>
+          <rng:value>underline</rng:value>
+          <rng:value>italic</rng:value>
+        </rng:choice>
+      </rng:attribute>
+      <rng:optional>
+        <rng:attribute name="xml:lang"><rng:value>la</rng:value></rng:attribute>
+      </rng:optional>
+      <rng:mixed>
+        <rng:zeroOrMore>
+          <rng:choice>
+            <rng:ref name="persName"/>
+            <rng:ref name="placeName"/>
+            <rng:ref name="date"/>
+            <rng:ref name="measure"/>
+          </rng:choice>
+        </rng:zeroOrMore>
+      </rng:mixed>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="ref">
+    <rng:element name="ref">
+      <rng:choice>
+        <rng:group>
+          <a:documentation>Page du manuscrit aux Archives nationales (SIV), avec son image Nakala.</a:documentation>
+          <rng:attribute name="type"><rng:value>archives-nationales</rng:value></rng:attribute>
+          <rng:attribute name="target"><rng:data type="anyURI"/></rng:attribute>
+          <rng:attribute name="facs"><rng:data type="anyURI"/></rng:attribute>
+          <rng:text/>
+        </rng:group>
+        <rng:group>
+          <a:documentation>Renvoi : notice ou acte du corpus (fichier.xml#id), image, page imprimée, adresse de la notice.</a:documentation>
+          <rng:attribute name="target"><rng:data type="anyURI"/></rng:attribute>
+          <rng:mixed>
+            <rng:zeroOrMore>
+              <rng:choice>
+                <rng:ref name="persName"/>
+                <rng:ref name="placeName"/>
+                <rng:ref name="date"/>
+                <rng:ref name="foreign"/>
+              </rng:choice>
+            </rng:zeroOrMore>
+          </rng:mixed>
+        </rng:group>
+      </rng:choice>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="term">
+    <rng:element name="term">
+      <a:documentation>Valeur d'index de l'ancien site : type d'auteur d'acte ou type de document.</a:documentation>
+      <rng:attribute name="type">
+        <rng:choice><rng:value>auteur-acte</rng:value><rng:value>genreform</rng:value></rng:choice>
+      </rng:attribute>
+      <rng:text/>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="idno">
+    <rng:element name="idno">
+      <rng:attribute name="type"><rng:value>cote</rng:value></rng:attribute>
+      <rng:text/>
+    </rng:element>
+  </rng:define>
+
+  <rng:define name="persName">
+    <rng:element name="persName"><rng:text/></rng:element>
+  </rng:define>
+
+  <rng:define name="placeName">
+    <rng:element name="placeName"><rng:text/></rng:element>
+  </rng:define>
+
+  <rng:define name="foreign">
+    <rng:element name="foreign">
+      <rng:attribute name="xml:lang"><rng:value>la</rng:value></rng:attribute>
+      <rng:text/>
+    </rng:element>
+  </rng:define>
+
+</rng:grammar>
